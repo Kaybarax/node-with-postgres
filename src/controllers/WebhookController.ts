@@ -6,7 +6,7 @@ import { Request, Response } from 'express';
 import { EventQueueService } from '../services/EventQueueService';
 import { InvoiceService } from '../services/InvoiceService';
 import { PaymentWebhookRequest } from '../types/validation';
-import { logger } from '../utils/logger';
+import { contextLogger, timeOperation } from '../utils/logger';
 import { NotFoundError, DatabaseError } from '../types/errors';
 
 export interface WebhookController {
@@ -30,7 +30,7 @@ export class DefaultWebhookController implements WebhookController {
       // Request body is already validated by middleware
       const webhookData = req.body as PaymentWebhookRequest;
       
-      logger.info('Processing payment webhook', {
+      contextLogger.businessEvent('webhook_processing_started', {
         requestId,
         eventId: webhookData.event_id,
         type: webhookData.type,
@@ -48,7 +48,7 @@ export class DefaultWebhookController implements WebhookController {
         webhookData
       );
 
-      logger.info('Payment webhook successfully queued', {
+      contextLogger.businessEvent('webhook_queued_successfully', {
         requestId,
         eventId: webhookData.event_id,
         queuedEventId,
@@ -64,10 +64,11 @@ export class DefaultWebhookController implements WebhookController {
       });
 
     } catch (error) {
-      logger.error('Error processing payment webhook', {
+      contextLogger.error('Error processing payment webhook', {
         requestId,
         error: (error as Error).message,
-        stack: (error as Error).stack
+        stack: (error as Error).stack,
+        operation: 'webhook_processing'
       });
 
       if (error instanceof NotFoundError) {

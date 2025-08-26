@@ -3,15 +3,18 @@
  */
 
 import express, { Application } from 'express';
-import { logger } from './utils/logger';
+import { contextLogger } from './utils/logger';
 import { 
   requestIdMiddleware, 
+  requestLogger,
+  webhookLogger,
   validateJSON, 
   validatePaymentWebhook, 
   errorHandler, 
   notFoundHandler 
 } from './middleware';
 import { DefaultWebhookController } from './controllers/WebhookController';
+import { DefaultMonitoringController } from './controllers/MonitoringController';
 import { DefaultEventQueueService } from './services/EventQueueService';
 import { DefaultInvoiceService } from './services/InvoiceService';
 import { PostgresEventQueueRepository } from './repositories/EventQueueRepository';
@@ -26,19 +29,7 @@ export function createApp(): Application {
   // Basic middleware
   app.use(express.json({ limit: '1mb' }));
   app.use(requestIdMiddleware);
-
-  // Request logging middleware
-  app.use((req, res, next) => {
-    const requestId = req.headers['x-request-id'] as string;
-    logger.info('Incoming request', {
-      requestId,
-      method: req.method,
-      url: req.url,
-      userAgent: req.headers['user-agent'],
-      contentType: req.headers['content-type']
-    });
-    next();
-  });
+  app.use(requestLogger);
 
   // Initialize repositories and services
   const eventQueueRepository = new PostgresEventQueueRepository();
@@ -48,24 +39,35 @@ export function createApp(): Application {
   const invoiceService = new DefaultInvoiceService(invoiceRepository);
   
   const webhookController = new DefaultWebhookController(eventQueueService, invoiceService);
+  const monitoringController = new DefaultMonitoringController();
 
-  // Health check endpoint
-  app.get('/health', (req, res) => {
-    const requestId = req.headers['x-request-id'] as string;
-    logger.debug('Health check requested', { requestId });
-    
-    res.json({
-      status: 'healthy',
-      timestamp: new Date().toISOString(),
-      service: 'payment-webhook-system',
-      version: '1.0.0'
-    });
+  // Health check endpoints
+  app.get('/health', async (req, res) => {
+    await monitoringController.healthCheck(req, res);
+  });
+
+  app.get('/health/live', async (req, res) => {
+    await monitoringController.healthCheckLiveness(req, res);
+  });
+
+  app.get('/health/ready', async (req, res) => {
+    await monitoringController.healthCheckReadiness(req, res);
+  });
+
+  // Metrics endpoints
+  app.get('/metrics', async (req, res) => {
+    await monitoringController.getMetrics(req, res);
+  });
+
+  app.post('/metrics/reset', async (req, res) => {
+    await monitoringController.resetMetrics(req, res);
   });
 
   // Webhook routes
   app.post('/webhooks/payments', 
     validateJSON,
     validatePaymentWebhook,
+    webhookLogger,
     async (req, res) => {
       await webhookController.handlePaymentWebhook(req, res);
     }
@@ -87,7 +89,7 @@ export function startServer(port: number = 3000): void {
   const app = createApp();
   
   app.listen(port, () => {
-    logger.info('Server started', {
+    contextLogger.info('Server started', {
       port,
       environment: process.env.NODE_ENV || 'development',
       timestamp: new Date().toISOString()

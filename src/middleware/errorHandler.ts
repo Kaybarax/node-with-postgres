@@ -3,7 +3,7 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
-import { logger } from '../utils/logger';
+import { contextLogger } from '../utils/logger';
 
 export interface ErrorResponse {
   error: {
@@ -26,12 +26,14 @@ export function errorHandler(
 ): void {
   const requestId = req.headers['x-request-id'] as string || 'unknown';
   
-  logger.error('Unhandled error in request', {
+  contextLogger.error('Unhandled error in request', {
     requestId,
     error: error.message,
     stack: error.stack,
     url: req.url,
-    method: req.method
+    method: req.method,
+    body: process.env.NODE_ENV === 'development' ? req.body : undefined,
+    headers: process.env.NODE_ENV === 'development' ? req.headers : undefined
   });
 
   // Don't send error details in production
@@ -56,10 +58,12 @@ export function errorHandler(
 export function notFoundHandler(req: Request, res: Response): void {
   const requestId = req.headers['x-request-id'] as string || 'unknown';
   
-  logger.warn('Route not found', {
+  contextLogger.warn('Route not found', {
     requestId,
     url: req.url,
-    method: req.method
+    method: req.method,
+    userAgent: req.headers['user-agent'],
+    ip: req.ip || req.connection.remoteAddress
   });
 
   const errorResponse: ErrorResponse = {

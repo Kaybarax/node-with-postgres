@@ -3,34 +3,40 @@
  */
 
 import { startServer } from './app';
-import { logger } from './utils/logger';
+import { contextLogger } from './utils/logger';
 
 // Handle uncaught exceptions
 process.on('uncaughtException', (error) => {
-  logger.error('Uncaught exception', {
+  contextLogger.error('Uncaught exception - shutting down', {
     error: error.message,
-    stack: error.stack
+    stack: error.stack,
+    eventType: 'system_error'
   });
   process.exit(1);
 });
 
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (reason, promise) => {
-  logger.error('Unhandled promise rejection', {
+  contextLogger.error('Unhandled promise rejection - shutting down', {
     reason: String(reason),
-    promise: String(promise)
+    promise: String(promise),
+    eventType: 'system_error'
   });
   process.exit(1);
 });
 
 // Graceful shutdown
 process.on('SIGTERM', () => {
-  logger.info('SIGTERM received, shutting down gracefully');
+  contextLogger.info('SIGTERM received, shutting down gracefully', {
+    eventType: 'system_shutdown'
+  });
   process.exit(0);
 });
 
 process.on('SIGINT', () => {
-  logger.info('SIGINT received, shutting down gracefully');
+  contextLogger.info('SIGINT received, shutting down gracefully', {
+    eventType: 'system_shutdown'
+  });
   process.exit(0);
 });
 
