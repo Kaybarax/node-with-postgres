@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # PostgreSQL database for development
+  postgres:
+    image: postgres:15-alpine
+    container_name: payment-webhook-postgres-dev
+    environment:
+      POSTGRES_DB: payment_webhook_system
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Test database for development
+  postgres-test:
+    image: postgres:15-alpine
+    container_name: payment-webhook-postgres-test-dev
+    environment:
+      POSTGRES_DB: payment_webhook_system_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_test_dev_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Development application with hot reloading
+  app-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: payment-webhook-app-dev
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      
+      # Database configuration
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: payment_webhook_system
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_SSL: false
+      DB_MAX_CONNECTIONS: 10
+      DB_IDLE_TIMEOUT: 30000
+      DB_CONNECTION_TIMEOUT: 2000
+      
+      # Test database configuration
+      TEST_DB_HOST: postgres-test
+      TEST_DB_PORT: 5432
+      TEST_DB_NAME: payment_webhook_system_test
+      TEST_DB_USER: postgres
+      TEST_DB_PASSWORD: postgres
+      
+      # Application configuration
+      LOG_LEVEL: debug
+      LOG_FORMAT: simple
+      
+      # Webhook configuration
+      WEBHOOK_SECRET: development-secret-key
+      WEBHOOK_MAX_RETRIES: 3
+      WEBHOOK_RETRY_DELAY_MS: 1000
+      
+      # Event processing configuration
+      EVENT_MAX_CONCURRENT_WORKERS: 3
+      EVENT_POLL_INTERVAL_MS: 2000
+      EVENT_BATCH_SIZE: 5
+    ports:
+      - "3000:3000"
+      - "9229:9229" # Debug port
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-test:
+        condition: service_healthy
+    command: npm run dev
+    restart: unless-stopped
+
+volumes:
+  postgres_dev_data:
+    driver: local
+  postgres_test_dev_data:
+    driver: local
+
+networks:
+  default:
+    name: payment-webhook-dev-network

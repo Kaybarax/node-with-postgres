@@ -1,53 +1,169 @@
 # Payment Webhook System
 
-A TypeScript Node.js application for processing payment events and updating invoice statuses in real-time.
+A scalable TypeScript Node.js application for processing payment events and updating invoice statuses in real-time. Features asynchronous event processing, comprehensive monitoring, and containerized deployment.
+
+## Features
+
+- 🚀 **Asynchronous Event Processing** - Queue-based event handling with retry logic
+- 🔒 **Idempotency Controls** - Prevents duplicate payment processing
+- 📊 **Comprehensive Monitoring** - Health checks, metrics, and structured logging
+- 🐳 **Docker Support** - Full containerization with development and production configurations
+- 🧪 **Test Coverage** - Unit and integration tests with Jest
+- ⚙️ **Environment Configuration** - Flexible configuration management for different environments
 
 ## Project Structure
 
 ```
 src/
+├── config/          # Configuration management
 ├── controllers/     # HTTP request handlers
 ├── services/        # Business logic layer
 ├── repositories/    # Data access layer
-├── models/          # Data models and types
-├── types/           # TypeScript type definitions
+├── processors/      # Event processing logic
+├── workers/         # Background job workers
 ├── middleware/      # Express middleware
-├── config/          # Configuration files
+├── monitoring/      # Health checks and metrics
+├── database/        # Database connection and migrations
+├── types/           # TypeScript type definitions
 ├── utils/           # Utility functions
-└── test/            # Test setup and utilities
+└── __tests__/       # Test files
 ```
 
-## Setup
+## Quick Start
 
-1. Install dependencies:
+### Using Docker (Recommended)
+
+1. **Development environment:**
+   ```bash
+   npm run docker:dev
+   ```
+
+2. **Production environment:**
+   ```bash
+   npm run docker:prod
+   ```
+
+### Local Development
+
+1. **Install dependencies:**
    ```bash
    npm install
    ```
 
-2. Copy environment variables:
+2. **Set up environment:**
    ```bash
    cp .env.example .env
+   # Edit .env with your configuration
    ```
 
-3. Build the project:
+3. **Start PostgreSQL:**
    ```bash
-   npm run build
+   docker run -d --name postgres-dev \
+     -e POSTGRES_DB=payment_webhook_system \
+     -e POSTGRES_USER=postgres \
+     -e POSTGRES_PASSWORD=postgres \
+     -p 5432:5432 postgres:15-alpine
    ```
+
+4. **Run migrations and start:**
+   ```bash
+   npm run migrate
+   npm run dev
+   ```
+
+## API Endpoints
+
+### Webhook Endpoints
+- `POST /webhooks/payments` - Process payment events
+
+### Health & Monitoring
+- `GET /health` - Overall health status
+- `GET /health/live` - Liveness probe
+- `GET /health/ready` - Readiness probe
+- `GET /metrics` - Application metrics
+
+## Configuration
+
+The application uses environment variables for configuration. See `.env.example` for all available options.
+
+### Key Configuration Sections
+
+- **Application**: Port, environment, logging
+- **Database**: Connection settings, pool configuration
+- **Webhook**: Security settings, retry configuration
+- **Event Processing**: Worker settings, batch sizes
 
 ## Available Scripts
 
+### Development
+- `npm run dev` - Run in development mode with hot reloading
 - `npm run build` - Compile TypeScript to JavaScript
 - `npm start` - Run the compiled application
-- `npm run dev` - Run in development mode with ts-node
-- `npm test` - Run tests
+
+### Testing
+- `npm test` - Run all tests
 - `npm run test:watch` - Run tests in watch mode
 - `npm run test:coverage` - Run tests with coverage report
 
+### Database
+- `npm run migrate` - Run database migrations
+- `npm run db:setup` - Initialize database
+- `npm run db:test-setup` - Set up test database
+
+### Docker
+- `npm run docker:dev` - Start development environment
+- `npm run docker:prod` - Start production environment
+- `npm run docker:test` - Run tests in Docker
+- `npm run docker:clean` - Clean up Docker resources
+
+## Deployment
+
+For detailed deployment instructions, see [DEPLOYMENT.md](./DEPLOYMENT.md).
+
+### Quick Deployment
+
+1. **Using deployment script:**
+   ```bash
+   ./scripts/deploy.sh production
+   ```
+
+2. **Using Docker Compose:**
+   ```bash
+   docker-compose up -d
+   ```
+
+## Architecture
+
+The system follows a layered architecture with clear separation of concerns:
+
+1. **API Layer** - Express.js controllers handle HTTP requests
+2. **Service Layer** - Business logic and orchestration
+3. **Repository Layer** - Data access abstraction
+4. **Event Processing** - Asynchronous event handling with workers
+5. **Monitoring** - Health checks, metrics, and logging
+
 ## Dependencies
 
+### Core Dependencies
 - **Express.js** - Web framework
-- **PostgreSQL** - Database client (pg)
-- **Zod** - Schema validation
-- **Winston** - Logging
-- **Jest** - Testing framework
+- **PostgreSQL** - Database with pg client
+- **Zod** - Runtime type validation
+- **Winston** - Structured logging
+
+### Development Dependencies
 - **TypeScript** - Type safety and compilation
+- **Jest** - Testing framework with supertest
+- **ESLint** - Code linting
+- **ts-node** - Development runtime
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes with tests
+4. Run the test suite
+5. Submit a pull request
+
+## License
+
+MIT License - see LICENSE file for details

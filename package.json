@@ -6,13 +6,19 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
-    "dev": "ts-node src/index.ts",
+    "dev": "ts-node --inspect=0.0.0.0:9229 src/index.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "migrate": "ts-node scripts/migrate.ts",
     "db:setup": "ts-node -e \"import('./src/database/init').then(m => m.initializeDatabase())\"",
-    "db:test-setup": "ts-node -e \"import('./src/database/test-setup').then(m => m.setupTestDatabase())\""
+    "db:test-setup": "ts-node -e \"import('./src/database/test-setup').then(m => m.setupTestDatabase())\"",
+    "docker:build": "docker build -t payment-webhook-system .",
+    "docker:run": "docker run -p 3000:3000 payment-webhook-system",
+    "docker:dev": "docker-compose -f docker-compose.dev.yml up --build",
+    "docker:prod": "docker-compose up --build",
+    "docker:test": "docker-compose -f docker-compose.dev.yml run --rm app-dev npm test",
+    "docker:clean": "docker-compose down -v && docker system prune -f"
   },
   "keywords": [
     "webhook",

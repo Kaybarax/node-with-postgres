@@ -1,0 +1,96 @@
+version: '3.8'
+
+services:
+  # PostgreSQL database
+  postgres:
+    image: postgres:15-alpine
+    container_name: payment-webhook-postgres
+    environment:
+      POSTGRES_DB: payment_webhook_system
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./src/database/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Test database (separate instance for testing)
+  postgres-test:
+    image: postgres:15-alpine
+    container_name: payment-webhook-postgres-test
+    environment:
+      POSTGRES_DB: payment_webhook_system_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_test_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Payment webhook application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: payment-webhook-app
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      
+      # Database configuration
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: payment_webhook_system
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_SSL: false
+      DB_MAX_CONNECTIONS: 20
+      DB_IDLE_TIMEOUT: 30000
+      DB_CONNECTION_TIMEOUT: 2000
+      
+      # Application configuration
+      LOG_LEVEL: info
+      LOG_FORMAT: json
+      
+      # Webhook configuration
+      WEBHOOK_SECRET: development-secret-key
+      WEBHOOK_MAX_RETRIES: 3
+      WEBHOOK_RETRY_DELAY_MS: 1000
+      
+      # Event processing configuration
+      EVENT_MAX_CONCURRENT_WORKERS: 5
+      EVENT_POLL_INTERVAL_MS: 1000
+      EVENT_BATCH_SIZE: 10
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health/live', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  postgres_test_data:
+    driver: local
+
+networks:
+  default:
+    name: payment-webhook-network
