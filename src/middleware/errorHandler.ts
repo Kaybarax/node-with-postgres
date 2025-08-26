@@ -1,0 +1,75 @@
+/**
+ * Error handling middleware for Express application
+ */
+
+import { Request, Response, NextFunction } from 'express';
+import { logger } from '../utils/logger';
+
+export interface ErrorResponse {
+  error: {
+    code: string;
+    message: string;
+    details?: any;
+  };
+  timestamp: string;
+  request_id: string;
+}
+
+/**
+ * Global error handling middleware
+ */
+export function errorHandler(
+  error: Error,
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void {
+  const requestId = req.headers['x-request-id'] as string || 'unknown';
+  
+  logger.error('Unhandled error in request', {
+    requestId,
+    error: error.message,
+    stack: error.stack,
+    url: req.url,
+    method: req.method
+  });
+
+  // Don't send error details in production
+  const isDevelopment = process.env.NODE_ENV === 'development';
+  
+  const errorResponse: ErrorResponse = {
+    error: {
+      code: 'INTERNAL_ERROR',
+      message: isDevelopment ? error.message : 'An internal server error occurred',
+      ...(isDevelopment && { details: error.stack })
+    },
+    timestamp: new Date().toISOString(),
+    request_id: requestId
+  };
+
+  res.status(500).json(errorResponse);
+}
+
+/**
+ * 404 Not Found handler
+ */
+export function notFoundHandler(req: Request, res: Response): void {
+  const requestId = req.headers['x-request-id'] as string || 'unknown';
+  
+  logger.warn('Route not found', {
+    requestId,
+    url: req.url,
+    method: req.method
+  });
+
+  const errorResponse: ErrorResponse = {
+    error: {
+      code: 'NOT_FOUND',
+      message: `Route ${req.method} ${req.url} not found`
+    },
+    timestamp: new Date().toISOString(),
+    request_id: requestId
+  };
+
+  res.status(404).json(errorResponse);
+}
