@@ -6,12 +6,20 @@ import { z } from 'zod';
 
 // Payment webhook request validation schema
 export const PaymentWebhookRequestSchema = z.object({
-  event_id: z.string().min(1, 'Event ID is required'),
+  event_id: z.preprocess(val => typeof val === 'string' ? val.trim() : val, z.string().min(1, 'Event ID is required')),
   type: z.enum(['payment_received', 'payment_refunded'], {
     message: 'Invalid event type. Must be payment_received or payment_refunded'
   }),
   invoice_id: z.string().uuid('Invoice ID must be a valid UUID'),
-  amount_cents: z.number().int().positive('Amount must be a positive integer')
+  // Custom validation to ensure a single consistent error message for all non-positive / non-integer values
+  amount_cents: z.number().superRefine((val, ctx) => {
+    if (!Number.isInteger(val) || val <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Amount must be a positive integer'
+      });
+    }
+  })
 });
 
 // Invoice creation/update validation schema
