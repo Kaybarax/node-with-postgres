@@ -2,7 +2,7 @@
  * Express application setup and configuration
  */
 
-import express, { Application } from 'express';
+import express, { Application, Request, Response, NextFunction } from 'express';
 import { Server } from 'http';
 import { Config, databaseConfig } from './config';
 import { db } from './database/connection';
@@ -40,11 +40,29 @@ export interface ApplicationContext {
 /**
  * Create and configure Express application
  */
-function createApp(config: Config): Application {
+export function createApp(config?: Config): Application {
   const app = express();
 
-  // Basic middleware
+  // JSON parser (errors handled by custom parser error handler below)
   app.use(express.json({ limit: '1mb' }));
+
+  // Body parser JSON error mapping to INVALID_JSON (must be before requestId & routes)
+  app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+    if (err instanceof SyntaxError && (err as any).type === 'entity.parse.failed') {
+      res.status(400).json({
+        error: {
+          code: 'INVALID_JSON',
+          message: 'Request body must be valid JSON'
+        },
+        timestamp: new Date().toISOString(),
+        request_id: 'unknown'
+      });
+      return;
+    }
+    next(err);
+  });
+
+  // Basic middleware
   app.use(requestIdMiddleware);
   app.use(requestLogger);
 

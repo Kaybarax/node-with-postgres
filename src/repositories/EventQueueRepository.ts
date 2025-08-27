@@ -88,10 +88,26 @@ export class PostgresEventQueueRepository implements EventQueueRepository {
         
         await client.query(updateQuery, [row.id]);
 
+        // Row payload may already be an object if pg parsed json/jsonb; support both string and object
+        let parsedPayload: any;
+        try {
+          if (row.payload === null || row.payload === undefined) {
+            parsedPayload = {};
+          } else if (typeof row.payload === 'string') {
+            parsedPayload = JSON.parse(row.payload);
+          } else {
+            // Assume already parsed JSON object
+            parsedPayload = row.payload;
+          }
+        } catch (e) {
+          logger.error('Failed to parse event payload', { eventId: row.id, rawPayloadType: typeof row.payload, error: (e as Error).message });
+          throw e;
+        }
+
         const queuedEvent: QueuedEvent = {
           id: row.id,
           event_type: row.event_type,
-          payload: JSON.parse(row.payload),
+          payload: parsedPayload,
           status: 'processing',
           attempts: row.attempts,
           max_attempts: row.max_attempts,
