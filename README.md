@@ -142,15 +142,21 @@ The system follows a layered architecture with clear separation of concerns:
 4. **Event Processing** - Asynchronous event handling with workers
 5. **Monitoring** - Health checks, metrics, and logging
 
+### Event Types & Queue Processing
+
+Incoming HTTP webhook requests are enqueued as a generic `payment_webhook` event type. The background worker uses `PaymentEventProcessor` to unwrap the payload and act on the concrete payment event designated by `payload.type` (`payment_received` or `payment_refunded`). This indirection lets the ingestion layer stay stable while adding new concrete payment event types in the future without changing the external webhook endpoint or queueing logic.
+
 ## Dependencies
 
 ### Core Dependencies
+
 - **Express.js** - Web framework
 - **PostgreSQL** - Database with pg client
 - **Zod** - Runtime type validation
 - **Winston** - Structured logging
 
 ### Development Dependencies
+
 - **TypeScript** - Type safety and compilation
 - **Jest** - Testing framework with supertest
 - **ESLint** - Code linting
