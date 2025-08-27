@@ -24,6 +24,9 @@ describe('Event worker deferred start', () => {
   });
 
   it('defers start until schema_migrations exists', async () => {
+    // Use ephemeral port to avoid collision with any running dev server (port 3000)
+    // Mutating config for test only.
+    (config as any).app.port = 0;
     const queries: string[] = [];
     (db.query as jest.Mock).mockImplementation(async (sql: string) => {
       queries.push(sql);
@@ -50,6 +53,13 @@ describe('Event worker deferred start', () => {
     expect(attempts).toBeGreaterThanOrEqual(3);
     expect(ctx.eventWorker.isWorkerRunning()).toBe(true);
 
-    await shutdownApplication(ctx);
+    // Graceful shutdown (ignore 'Server is not running.' errors which can happen if port in use or never bound)
+    try {
+      await shutdownApplication(ctx);
+    } catch (e) {
+      if (!(e as Error).message.includes('Server is not running')) {
+        throw e;
+      }
+    }
   });
 });

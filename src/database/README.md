@@ -133,16 +133,67 @@ CREATE INDEX IF NOT EXISTS idx_table_column ON table_name(column);
 
 ### Test Database Setup
 
+There are two main ways to run tests that hit PostgreSQL.
+
+#### 1. Local Dockerized Test Postgres (Recommended)
+
+Uses container `postgres-test` on host port 5433.
+
 ```bash
-# Set up test database
-npm run db:test-setup
+npm run test:local               # Full suite
+npm run test:local -- src/database/__tests__/connection.test.ts
+```
 
-# Run database tests (requires PostgreSQL)
-npm test -- --testPathPatterns="database"
+This script:
 
-# Run structure tests (no database required)
+1. Starts (or reuses) the `postgres-test` service
+2. Waits for readiness
+3. Exports `TEST_DB_*` env vars
+4. Runs Jest
+
+#### 2. Your Own Local Postgres (Default 5432)
+
+If you have a local Postgres already:
+
+```bash
+createdb payment_webhook_system_test   # or CREATE DATABASE inside psql
+npm test -- src/database/__tests__/connection.test.ts
+```
+
+Ensure credentials match defaults (`postgres/postgres`). Otherwise export:
+
+```bash
+export TEST_DB_HOST=localhost
+export TEST_DB_PORT=5432
+export TEST_DB_NAME=payment_webhook_system_test
+export TEST_DB_USER=postgres
+export TEST_DB_PASSWORD=postgres
+npm test
+```
+
+#### Running Only Structure Tests (No DB Needed)
+
+```bash
 npm test -- src/database/__tests__/structure.test.ts
 ```
+
+#### Selective Test Execution
+
+```bash
+# Only migration tests
+npm run test:local -- src/database/__tests__/migrator.test.ts
+
+# Pattern match
+npm run test:local -- -t "Migration"
+```
+
+#### Frequent Issues
+
+| Error                                     | Cause                                         | Resolution                                                    |
+| ----------------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
+| `Database connection failed:`             | No reachable Postgres at configured host/port | Use `npm run test:local` or set `TEST_DB_PORT` correctly      |
+| Permission denied on CREATE DATABASE      | Connecting without superuser rights           | Create DB manually with a superuser or skip auto-create logic |
+| Duplicate key / constraint violation logs | Intentional during negative test cases        | Safe to ignore if test passes                                 |
 
 ### Test Utilities
 

@@ -130,6 +130,82 @@ The application uses environment variables for configuration. See `.env.example`
 - `npm test` - Run all tests
 - `npm run test:watch` - Run tests in watch mode
 - `npm run test:coverage` - Run tests with coverage report
+- `npm run test:local` - Spin up (or reuse) the Docker test Postgres on host port 5433 and run the full suite
+
+#### Test Categories
+
+The suite mixes fast unit tests (repositories/services/controllers with mocked DB) and slower integration tests (actual Postgres + migrations + worker timing / backoff logic).
+
+| Category                 | Location examples                                          | Needs DB?           | Notes                                  |
+| ------------------------ | ---------------------------------------------------------- | ------------------- | -------------------------------------- |
+| Unit (mocked)            | `src/repositories/__tests__/*`, `src/services/__tests__/*` | No                  | DB layer `db` is Jest mocked           |
+| Integration - Web/API    | `src/__tests__/app.test.ts`                                | Partial (mocked DB) | Uses mocks; safe without Postgres      |
+| Integration - Database   | `src/database/__tests__/*`                                 | Yes                 | Creates schema, executes migrations    |
+| Integration - End-to-End | `src/__tests__/integration/*`                              | Yes                 | Exercises queue workers, retry backoff |
+
+#### Running With a Local Dockerized Test Database (Recommended)
+
+This project ships a dedicated Postgres container for tests exposed on host port `5433` (service `postgres-test`). Use:
+
+```bash
+npm run test:local
+```
+
+What this does:
+
+1. Starts (or reuses) `postgres-test` from `docker-compose.dev.yml`
+2. Waits until it is ready (`pg_isready`)
+3. Exports `TEST_DB_*` env vars pointing to `localhost:5433`
+4. Runs Jest once (`npm test`)
+
+To run a subset of tests:
+
+```bash
+npm run test:local -- src/database/__tests__/connection.test.ts
+```
+
+#### Running Tests Fully Inside Docker
+
+If you prefer everything inside containers (CI parity):
+
+```bash
+npm run docker:test
+```
+
+This uses service hostnames (`postgres-test`) so no host port mapping or env overrides are required.
+
+#### Using Your Own Local Postgres on 5432
+
+If you have Postgres running locally on 5432 and a database `payment_webhook_system_test` with credentials `postgres/postgres`, the database integration tests will succeed with plain `npm test` (they fall back to defaults). Otherwise you'll see `Database connection failed` errors.
+
+#### Custom Test DB Settings
+
+Override defaults by exporting any of these before running tests:
+
+```bash
+export TEST_DB_HOST=localhost
+export TEST_DB_PORT=5433
+export TEST_DB_NAME=payment_webhook_system_test
+export TEST_DB_USER=postgres
+export TEST_DB_PASSWORD=postgres
+npm test
+```
+
+You can also place them in `.env.test` (auto-loaded when `NODE_ENV=test`).
+
+#### Troubleshooting Test Failures
+
+| Symptom                                      | Likely Cause                              | Fix                                                                                       |
+| -------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Many failures: `Database connection failed:` | No Postgres reachable at `localhost:5432` | Use `npm run test:local` or set env vars to port 5433                                     |
+| Hanging tests / open handle warning          | Metrics collector interval still running  | Ensure Jest teardown runs; use provided config (don’t rename `src/test/teardown.ts`)      |
+| Duplicate key errors in DB tests             | Expected in constraint enforcement tests  | Not an actual failure unless the test itself fails                                        |
+| Port 5433 already in use                     | Another Postgres running there            | Stop the other service or change `postgres-test` port mapping in `docker-compose.dev.yml` |
+
+#### Performance Tips
+
+- The longest test file is `async-processing.test.ts` (worker backoff). To iterate quickly on unit code run only affected files or mock-heavy suites.
+- Use Jest's `-t` flag with `npm run test:local -- -t "pattern"` to target specific test names.
 
 ### Database
 
