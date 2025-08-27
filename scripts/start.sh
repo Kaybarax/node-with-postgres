@@ -12,9 +12,21 @@ if [[ -f ".env.$ENVIRONMENT" ]]; then
     echo "Using environment file: $ENV_FILE"
 fi
 
-# Load environment variables
+# Load environment variables but don't overwrite ones already set (e.g. from docker-compose)
 if [[ -f "$ENV_FILE" ]]; then
-    export $(grep -v '^#' "$ENV_FILE" | xargs)
+    echo "Loading variables from $ENV_FILE (without overriding existing exports)"
+    while IFS='=' read -r key value; do
+        # Skip comments and empty lines
+        if [[ -z "$key" || "$key" =~ ^# ]]; then
+            continue
+        fi
+        # Trim possible carriage return
+        value="${value%$'\r'}"
+        # Only export if not already defined
+        if [[ -z "${!key}" ]]; then
+            export "$key"="$value"
+        fi
+    done < "$ENV_FILE"
 else
     echo "Warning: No environment file found at $ENV_FILE"
 fi
