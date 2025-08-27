@@ -11,8 +11,11 @@ import { logger } from '../utils/logger';
  */
 export class PaymentEventProcessor extends EventProcessor {
   private static readonly SUPPORTED_EVENT_TYPES = [
-    'payment_received',
-    'payment_refunded'
+  'payment_received',
+  'payment_refunded',
+  // The webhook ingestion layer enqueues events with a generic 'payment_webhook' type.
+  // We treat this as an envelope whose payload.type determines the concrete payment action.
+  'payment_webhook'
   ];
 
   constructor(private paymentService: PaymentService) {
@@ -31,7 +34,10 @@ export class PaymentEventProcessor extends EventProcessor {
     });
 
     try {
-      // Validate that this processor can handle the event
+      // The queue may contain a generic 'payment_webhook' event_type that wraps an actual
+      // payment event in its payload (with payload.type = payment_received | payment_refunded).
+      // If event.event_type is 'payment_webhook', we still accept it and rely on payload.type
+      // for concrete processing/validation.
       if (!this.canHandle(event.event_type)) {
         throw new ProcessingError(
           `PaymentEventProcessor cannot handle event type: ${event.event_type}`,
@@ -39,7 +45,7 @@ export class PaymentEventProcessor extends EventProcessor {
         );
       }
 
-      // Validate and parse the event payload
+      // Validate and parse the event payload (will read the concrete type from payload.type)
       const paymentRequest = this.validatePayload(event.payload);
 
       // Process the payment event using the payment service
