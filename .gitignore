@@ -22,6 +22,7 @@ logs
 
 # IDE
 .vscode/
+!.vscode/launch.json
 .kiro/
 .windsurf/
 .idea/

@@ -1,0 +1,9 @@
+# ignore files in the node_modules directory
+node_modules
+
+# ignore build
+.dist
+
+# ignore .lock files
+yarn.lock
+package-lock.json
