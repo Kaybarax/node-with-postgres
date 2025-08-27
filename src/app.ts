@@ -171,12 +171,38 @@ export async function initializeApplication(config: Config): Promise<Application
       pollingIntervalMs: config.eventProcessing.pollIntervalMs,
     });
 
-    // Start the event worker
-    eventWorker.start();
-
-    contextLogger.info('Event worker started successfully', {
-      eventType: 'event_worker_init_complete',
-    });
+    // Start the event worker after verifying core tables exist (simple readiness guard)
+    try {
+      await db.query('SELECT 1 FROM schema_migrations LIMIT 1');
+      eventWorker.start();
+      contextLogger.info('Event worker started successfully', {
+        eventType: 'event_worker_init_complete',
+      });
+    } catch (e) {
+      contextLogger.warn('Deferring event worker start until migrations run', {
+        error: (e as Error).message,
+      });
+      // Background check to start later
+      (async () => {
+        let attempts = 0;
+        while (attempts < 30) {
+          // ~30 * 2s = 60s max
+          try {
+            await db.query('SELECT 1 FROM schema_migrations LIMIT 1');
+            await eventWorker.start();
+            contextLogger.info('Event worker started after deferred migration wait', {
+              attempts,
+              eventType: 'event_worker_init_complete',
+            });
+            return;
+          } catch {
+            attempts++;
+            await new Promise(r => setTimeout(r, 2000));
+          }
+        }
+        contextLogger.error('Event worker failed to start after waiting for migrations');
+      })();
+    }
 
     contextLogger.info('Application initialization completed', {
       eventType: 'application_init_complete',
