@@ -3,13 +3,26 @@
  */
 
 import { z } from 'zod';
-// Load environment variables from .env if present (development convenience)
+// Load environment variables from .env and environment-specific file if present
 try {
-  // Dynamically require to avoid impacting environments where dotenv isn't needed
   // eslint-disable-next-line @typescript-eslint/no-var-requires
-  require('dotenv').config();
+  const fs = require('fs');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const path = require('path');
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const dotenv = require('dotenv');
+
+  // 1. Load base .env (if exists)
+  dotenv.config();
+
+  // 2. Overlay environment-specific file (.env.production, .env.staging, etc.)
+  const currentEnv = process.env.NODE_ENV || 'development';
+  const envFilePath = path.resolve(process.cwd(), `.env.${currentEnv}`);
+  if (fs.existsSync(envFilePath)) {
+    dotenv.config({ path: envFilePath, override: true });
+  }
 } catch {
-  // Silently ignore if dotenv is not installed or fails; variables may be provided another way
+  // Ignore loading errors; configuration validation below will catch missing values
 }
 
 // Configuration schema validation
