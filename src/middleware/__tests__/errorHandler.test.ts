@@ -9,7 +9,8 @@ import { errorHandler, notFoundHandler } from '../errorHandler';
 const mockRequest = (url: string = '/test', method: string = 'GET', headers: any = {}): Partial<Request> => ({
   url,
   method,
-  headers
+  headers,
+  connection: { remoteAddress: '127.0.0.1' } as any
 });
 
 const mockResponse = (): Partial<Response> => {
@@ -26,6 +27,11 @@ jest.mock('../../utils/logger', () => ({
   logger: {
     error: jest.fn(),
     warn: jest.fn()
+  },
+  contextLogger: {
+    error: jest.fn(),
+    warn: jest.fn(),
+    info: jest.fn()
   }
 }));
 
