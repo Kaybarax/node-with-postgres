@@ -25,19 +25,39 @@ export function getTestDatabaseConfig(): DatabaseConfig {
 export async function setupTestDatabase(): Promise<void> {
   try {
     const config = getTestDatabaseConfig();
-    
-    // Initialize connection
-    await db.initialize(config);
+    // Attempt to initialize directly; if database missing create it then re-init
+    try {
+      await db.initialize(config);
+    } catch (err) {
+      const message = (err as Error).message.toLowerCase();
+      if (message.includes('does not exist')) {
+        // Create database
+        await db.close();
+        const adminConfig = { ...config, database: 'postgres' };
+        await db.initialize(adminConfig);
+        try {
+          await db.query(`CREATE DATABASE ${config.database}`);
+        } catch (createErr) {
+          // Ignore if already exists (race between test suites)
+          if (!(createErr as Error).message.toLowerCase().includes('already exists')) {
+            throw createErr;
+          }
+        } finally {
+          await db.close();
+        }
+        // Re-initialize to test DB
+        await db.initialize(config);
+      } else {
+        throw err;
+      }
+    }
 
-    // Clean existing data (in reverse order of dependencies)
-    await db.query('TRUNCATE TABLE payment_events CASCADE');
-    await db.query('TRUNCATE TABLE event_queue CASCADE');
-    await db.query('TRUNCATE TABLE invoices CASCADE');
-    await db.query('TRUNCATE TABLE schema_migrations CASCADE');
-
-    // Run migrations
+    // Run migrations BEFORE truncating (tables may not exist yet)
     const migrator = new DatabaseMigrator();
     await migrator.migrate();
+
+    // Clean existing data after migrations for a pristine state
+    await db.query('TRUNCATE TABLE payment_events, event_queue, invoices RESTART IDENTITY CASCADE');
 
     logger.info('Test database setup completed');
   } catch (error) {
