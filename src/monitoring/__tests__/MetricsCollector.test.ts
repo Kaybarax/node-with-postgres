@@ -11,8 +11,8 @@ jest.mock('../../utils/logger', () => ({
     debug: jest.fn(),
     info: jest.fn(),
     error: jest.fn(),
-    warn: jest.fn()
-  }
+    warn: jest.fn(),
+  },
 }));
 
 describe('MetricsCollector', () => {
@@ -37,7 +37,7 @@ describe('MetricsCollector', () => {
         url: '/webhooks/payments',
         statusCode: 200,
         responseTime: 150,
-        success: true
+        success: true,
       };
 
       metricsCollector.recordRequest(metric);
@@ -56,7 +56,7 @@ describe('MetricsCollector', () => {
         url: '/webhooks/payments',
         statusCode: 500,
         responseTime: 200,
-        success: false
+        success: false,
       };
 
       metricsCollector.recordRequest(metric);
@@ -76,7 +76,7 @@ describe('MetricsCollector', () => {
           url: '/test',
           statusCode: 200,
           responseTime: 100,
-          success: true
+          success: true,
         };
         metricsCollector.recordRequest(metric);
       }
@@ -92,7 +92,7 @@ describe('MetricsCollector', () => {
         timestamp: Date.now(),
         eventType: 'payment_webhook',
         processingTime: 250,
-        success: true
+        success: true,
       };
 
       metricsCollector.recordEvent(metric);
@@ -108,7 +108,7 @@ describe('MetricsCollector', () => {
         timestamp: Date.now(),
         eventType: 'payment_webhook',
         processingTime: 300,
-        success: false
+        success: false,
       };
 
       metricsCollector.recordEvent(metric);
@@ -141,7 +141,7 @@ describe('MetricsCollector', () => {
       const metrics: RequestMetric[] = [
         { timestamp: Date.now(), method: 'GET', url: '/test', statusCode: 200, responseTime: 100, success: true },
         { timestamp: Date.now(), method: 'GET', url: '/test', statusCode: 200, responseTime: 200, success: true },
-        { timestamp: Date.now(), method: 'GET', url: '/test', statusCode: 200, responseTime: 300, success: true }
+        { timestamp: Date.now(), method: 'GET', url: '/test', statusCode: 200, responseTime: 300, success: true },
       ];
 
       metrics.forEach(metric => metricsCollector.recordRequest(metric));
@@ -152,12 +152,12 @@ describe('MetricsCollector', () => {
 
     it('should calculate requests per second', () => {
       const now = Date.now();
-      
+
       // Record requests over different time periods
       const metrics: RequestMetric[] = [
         { timestamp: now - 30000, method: 'GET', url: '/test', statusCode: 200, responseTime: 100, success: true }, // 30s ago
         { timestamp: now - 15000, method: 'GET', url: '/test', statusCode: 200, responseTime: 100, success: true }, // 15s ago
-        { timestamp: now - 5000, method: 'GET', url: '/test', statusCode: 200, responseTime: 100, success: true }   // 5s ago
+        { timestamp: now - 5000, method: 'GET', url: '/test', statusCode: 200, responseTime: 100, success: true }, // 5s ago
       ];
 
       metrics.forEach(metric => metricsCollector.recordRequest(metric));
@@ -185,14 +185,14 @@ describe('MetricsCollector', () => {
         url: '/test',
         statusCode: 200,
         responseTime: 100,
-        success: true
+        success: true,
       });
 
       metricsCollector.recordEvent({
         timestamp: Date.now(),
         eventType: 'test_event',
         processingTime: 200,
-        success: true
+        success: true,
       });
 
       // Verify metrics exist
@@ -212,8 +212,8 @@ describe('MetricsCollector', () => {
 
   describe('cleanup', () => {
     it('should remove old metrics automatically', () => {
-      const oldTimestamp = Date.now() - (6 * 60 * 1000); // 6 minutes ago (older than 5 minute threshold)
-      const recentTimestamp = Date.now() - (2 * 60 * 1000); // 2 minutes ago
+      const oldTimestamp = Date.now() - 6 * 60 * 1000; // 6 minutes ago (older than 5 minute threshold)
+      const recentTimestamp = Date.now() - 2 * 60 * 1000; // 2 minutes ago
 
       // Record old and recent metrics
       metricsCollector.recordRequest({
@@ -222,7 +222,7 @@ describe('MetricsCollector', () => {
         url: '/old',
         statusCode: 200,
         responseTime: 100,
-        success: true
+        success: true,
       });
 
       metricsCollector.recordRequest({
@@ -231,7 +231,7 @@ describe('MetricsCollector', () => {
         url: '/recent',
         statusCode: 200,
         responseTime: 100,
-        success: true
+        success: true,
       });
 
       // Trigger cleanup by advancing time and calling the internal cleanup method

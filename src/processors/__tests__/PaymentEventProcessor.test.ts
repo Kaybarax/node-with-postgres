@@ -9,8 +9,8 @@ jest.mock('../../utils/logger', () => ({
   logger: {
     info: jest.fn(),
     error: jest.fn(),
-    debug: jest.fn()
-  }
+    debug: jest.fn(),
+  },
 }));
 
 describe('PaymentEventProcessor', () => {
@@ -23,7 +23,7 @@ describe('PaymentEventProcessor', () => {
     // Create mock payment service
     mockPaymentService = {
       processPaymentEvent: jest.fn(),
-      calculateInvoiceStatus: jest.fn()
+      calculateInvoiceStatus: jest.fn(),
     };
 
     processor = new PaymentEventProcessor(mockPaymentService);
@@ -33,7 +33,7 @@ describe('PaymentEventProcessor', () => {
       event_id: 'evt_123',
       type: 'payment_received',
       invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-      amount_cents: 1000
+      amount_cents: 1000,
     };
 
     mockEvent = {
@@ -44,7 +44,7 @@ describe('PaymentEventProcessor', () => {
       attempts: 0,
       max_attempts: 3,
       created_at: new Date(),
-      updated_at: new Date()
+      updated_at: new Date(),
     };
   });
 
@@ -87,7 +87,7 @@ describe('PaymentEventProcessor', () => {
     it('should process valid payment_refunded event successfully', async () => {
       const refundPayload = { ...validPayload, type: 'payment_refunded' as const };
       const refundEvent = { ...mockEvent, event_type: 'payment_refunded', payload: refundPayload };
-      
+
       mockPaymentService.processPaymentEvent.mockResolvedValue();
 
       await processor.process(refundEvent);
@@ -101,7 +101,7 @@ describe('PaymentEventProcessor', () => {
 
       await expect(processor.process(unsupportedEvent)).rejects.toThrow(ProcessingError);
       await expect(processor.process(unsupportedEvent)).rejects.toThrow(
-        'PaymentEventProcessor cannot handle event type: unsupported_event'
+        'PaymentEventProcessor cannot handle event type: unsupported_event',
       );
 
       expect(mockPaymentService.processPaymentEvent).not.toHaveBeenCalled();
@@ -113,8 +113,8 @@ describe('PaymentEventProcessor', () => {
         payload: {
           event_id: 'evt_123',
           // Missing required fields
-          type: 'payment_received'
-        }
+          type: 'payment_received',
+        },
       };
 
       await expect(processor.process(invalidEvent)).rejects.toThrow(ValidationError);
@@ -126,8 +126,8 @@ describe('PaymentEventProcessor', () => {
         ...mockEvent,
         payload: {
           ...validPayload,
-          event_id: '' // Empty event_id
-        }
+          event_id: '', // Empty event_id
+        },
       };
 
       await expect(processor.process(invalidEvent)).rejects.toThrow(ValidationError);
@@ -139,8 +139,8 @@ describe('PaymentEventProcessor', () => {
         ...mockEvent,
         payload: {
           ...validPayload,
-          invoice_id: 'not-a-uuid'
-        }
+          invoice_id: 'not-a-uuid',
+        },
       };
 
       await expect(processor.process(invalidEvent)).rejects.toThrow(ValidationError);
@@ -152,8 +152,8 @@ describe('PaymentEventProcessor', () => {
         ...mockEvent,
         payload: {
           ...validPayload,
-          amount_cents: -100 // Negative amount
-        }
+          amount_cents: -100, // Negative amount
+        },
       };
 
       await expect(processor.process(invalidEvent)).rejects.toThrow(ValidationError);
@@ -165,8 +165,8 @@ describe('PaymentEventProcessor', () => {
         ...mockEvent,
         payload: {
           ...validPayload,
-          type: 'invalid_type'
-        }
+          type: 'invalid_type',
+        },
       };
 
       await expect(processor.process(invalidEvent)).rejects.toThrow(ValidationError);
@@ -201,10 +201,10 @@ describe('PaymentEventProcessor', () => {
     it('should handle events with additional payload properties', async () => {
       const extendedPayload = {
         ...validPayload,
-        extra_field: 'should be ignored'
+        extra_field: 'should be ignored',
       };
       const extendedEvent = { ...mockEvent, payload: extendedPayload };
-      
+
       mockPaymentService.processPaymentEvent.mockResolvedValue();
 
       await processor.process(extendedEvent);

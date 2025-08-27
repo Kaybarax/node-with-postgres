@@ -8,10 +8,10 @@ export const contextStorage = new AsyncLocalStorage<{ requestId?: string; userId
 const structuredFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss.SSS' }),
   winston.format.errors({ stack: true }),
-  winston.format.printf((info) => {
+  winston.format.printf(info => {
     const context = contextStorage.getStore();
     const { timestamp, level, message, ...otherInfo } = info;
-    
+
     const logEntry = {
       timestamp,
       level,
@@ -19,24 +19,24 @@ const structuredFormat = winston.format.combine(
       service: 'payment-webhook-system',
       ...(context?.requestId && { requestId: context.requestId }),
       ...(context?.userId && { userId: context.userId }),
-      ...otherInfo
+      ...otherInfo,
     };
 
     return JSON.stringify(logEntry);
-  })
+  }),
 );
 
 // Console format for development
 const consoleFormat = winston.format.combine(
   winston.format.timestamp({ format: 'HH:mm:ss.SSS' }),
   winston.format.colorize(),
-  winston.format.printf((info) => {
+  winston.format.printf(info => {
     const context = contextStorage.getStore();
     const requestId = context?.requestId ? `[${context.requestId.slice(0, 8)}]` : '';
     const meta = Object.keys(info).length > 3 ? JSON.stringify(info, null, 2) : '';
-    
+
     return `${info.timestamp} ${info.level}: ${requestId} ${info.message} ${meta}`;
-  })
+  }),
 );
 
 // Create logger instance
@@ -46,22 +46,26 @@ export const logger = winston.createLogger({
   defaultMeta: { service: 'payment-webhook-system' },
   transports: [
     new winston.transports.Console({
-      format: process.env.NODE_ENV === 'production' ? structuredFormat : consoleFormat
-    })
+      format: process.env.NODE_ENV === 'production' ? structuredFormat : consoleFormat,
+    }),
   ],
 });
 
 // Add file transport in production
 if (process.env.NODE_ENV === 'production') {
-  logger.add(new winston.transports.File({ 
-    filename: 'logs/error.log', 
-    level: 'error',
-    format: structuredFormat
-  }));
-  logger.add(new winston.transports.File({ 
-    filename: 'logs/combined.log',
-    format: structuredFormat
-  }));
+  logger.add(
+    new winston.transports.File({
+      filename: 'logs/error.log',
+      level: 'error',
+      format: structuredFormat,
+    }),
+  );
+  logger.add(
+    new winston.transports.File({
+      filename: 'logs/combined.log',
+      format: structuredFormat,
+    }),
+  );
 }
 
 // Enhanced logging interface with context
@@ -80,15 +84,15 @@ export const contextLogger = {
   debug: (message: string, context?: LogContext) => {
     logger.debug(message, context);
   },
-  
+
   info: (message: string, context?: LogContext) => {
     logger.info(message, context);
   },
-  
+
   warn: (message: string, context?: LogContext) => {
     logger.warn(message, context);
   },
-  
+
   error: (message: string, context?: LogContext) => {
     logger.error(message, context);
   },
@@ -98,7 +102,7 @@ export const contextLogger = {
     logger.info(`BUSINESS_EVENT: ${event}`, {
       ...context,
       eventType: 'business',
-      businessEvent: event
+      businessEvent: event,
     });
   },
 
@@ -109,7 +113,7 @@ export const contextLogger = {
       eventType: 'performance',
       operation,
       duration,
-      durationMs: duration
+      durationMs: duration,
     });
   },
 
@@ -118,7 +122,7 @@ export const contextLogger = {
     logger.warn(`SECURITY_EVENT: ${event}`, {
       ...context,
       eventType: 'security',
-      securityEvent: event
+      securityEvent: event,
     });
   },
 
@@ -127,17 +131,13 @@ export const contextLogger = {
     logger.info(`AUDIT: ${action}`, {
       ...context,
       eventType: 'audit',
-      auditAction: action
+      auditAction: action,
     });
-  }
+  },
 };
 
 // Helper function to run code with request context
-export function withRequestContext<T>(
-  requestId: string, 
-  userId: string | undefined, 
-  fn: () => T
-): T {
+export function withRequestContext<T>(requestId: string, userId: string | undefined, fn: () => T): T {
   const context: { requestId?: string; userId?: string } = { requestId };
   if (userId !== undefined) {
     context.userId = userId;
@@ -146,28 +146,24 @@ export function withRequestContext<T>(
 }
 
 // Helper function to time operations
-export function timeOperation<T>(
-  operation: string,
-  fn: () => Promise<T>,
-  context?: LogContext
-): Promise<T> {
+export function timeOperation<T>(operation: string, fn: () => Promise<T>, context?: LogContext): Promise<T> {
   const startTime = Date.now();
-  
+
   return fn().then(
-    (result) => {
+    result => {
       const duration = Date.now() - startTime;
       contextLogger.performance(operation, duration, context);
       return result;
     },
-    (error) => {
+    error => {
       const duration = Date.now() - startTime;
       contextLogger.error(`Operation failed: ${operation}`, {
         ...context,
         duration,
         error: error.message,
-        stack: error.stack
+        stack: error.stack,
       });
       throw error;
-    }
+    },
   );
 }

@@ -62,7 +62,7 @@ This directory contains the database schema, migrations, and connection manageme
 ### Initialize Database Connection
 
 ```typescript
-import { initializeDatabase, closeDatabase } from "./database";
+import { initializeDatabase, closeDatabase } from './database';
 
 // Initialize connection pool and run migrations
 await initializeDatabase();
@@ -74,24 +74,22 @@ await closeDatabase();
 ### Execute Queries
 
 ```typescript
-import { db } from "./database";
+import { db } from './database';
 
 // Simple query
-const result = await db.query("SELECT * FROM invoices WHERE id = $1", [
-  invoiceId,
-]);
+const result = await db.query('SELECT * FROM invoices WHERE id = $1', [invoiceId]);
 
 // Transaction
-await db.transaction(async (client) => {
-  await client.query("INSERT INTO invoices ...");
-  await client.query("INSERT INTO payment_events ...");
+await db.transaction(async client => {
+  await client.query('INSERT INTO invoices ...');
+  await client.query('INSERT INTO payment_events ...');
 });
 ```
 
 ### Health Checks
 
 ```typescript
-import { checkDatabaseHealth } from "./database";
+import { checkDatabaseHealth } from './database';
 
 const health = await checkDatabaseHealth();
 console.log(health.status); // 'healthy' or 'unhealthy'
@@ -149,11 +147,7 @@ npm test -- src/database/__tests__/structure.test.ts
 ### Test Utilities
 
 ```typescript
-import {
-  setupTestDatabase,
-  teardownTestDatabase,
-  createTestFixtures,
-} from "./database";
+import { setupTestDatabase, teardownTestDatabase, createTestFixtures } from './database';
 
 // In test setup
 beforeAll(async () => {
@@ -193,7 +187,7 @@ Use `TEST_DB_*` prefix for test database configuration.
 ### Connection Pool Stats
 
 ```typescript
-import { db } from "./database";
+import { db } from './database';
 
 const stats = db.getPoolStats();
 console.log({

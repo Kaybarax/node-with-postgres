@@ -24,23 +24,23 @@ export class DefaultInvoiceService implements InvoiceService {
         const invoice = await this.invoiceRepository.findById(invoiceId);
         if (!invoice) {
           throw new NotFoundError(`Invoice not found: ${invoiceId}`, {
-            invoiceId
+            invoiceId,
           });
         }
 
         // Only update if status is different
         if (invoice.status !== status) {
           await this.invoiceRepository.updateStatusInTransaction(client, invoiceId, status);
-          
+
           logger.info('Invoice status updated', {
             invoiceId,
             previousStatus: invoice.status,
-            newStatus: status
+            newStatus: status,
           });
         } else {
           logger.debug('Invoice status unchanged', {
             invoiceId,
-            status
+            status,
           });
         }
       });
@@ -48,7 +48,7 @@ export class DefaultInvoiceService implements InvoiceService {
       logger.error('Failed to update invoice status', {
         invoiceId,
         status,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw error;
     }
@@ -61,17 +61,17 @@ export class DefaultInvoiceService implements InvoiceService {
   async getInvoice(invoiceId: string): Promise<Invoice> {
     try {
       const invoice = await this.invoiceRepository.findById(invoiceId);
-      
+
       if (!invoice) {
         throw new NotFoundError(`Invoice not found: ${invoiceId}`, {
-          invoiceId
+          invoiceId,
         });
       }
 
       logger.debug('Invoice retrieved', {
         invoiceId,
         status: invoice.status,
-        amount: invoice.amount_cents
+        amount: invoice.amount_cents,
       });
 
       return invoice;
@@ -79,13 +79,13 @@ export class DefaultInvoiceService implements InvoiceService {
       if (error instanceof NotFoundError) {
         throw error;
       }
-      
+
       logger.error('Failed to get invoice', {
         invoiceId,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw new DatabaseError(`Failed to get invoice: ${(error as Error).message}`, {
-        invoiceId
+        invoiceId,
       });
     }
   }
@@ -94,23 +94,19 @@ export class DefaultInvoiceService implements InvoiceService {
    * Update invoice status within an existing transaction
    * This method is useful when called from other services that manage their own transactions
    */
-  async updateInvoiceStatusInTransaction(
-    client: PoolClient, 
-    invoiceId: string, 
-    status: InvoiceStatus
-  ): Promise<void> {
+  async updateInvoiceStatusInTransaction(client: PoolClient, invoiceId: string, status: InvoiceStatus): Promise<void> {
     try {
       await this.invoiceRepository.updateStatusInTransaction(client, invoiceId, status);
-      
+
       logger.debug('Invoice status updated in transaction', {
         invoiceId,
-        status
+        status,
       });
     } catch (error) {
       logger.error('Failed to update invoice status in transaction', {
         invoiceId,
         status,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw error;
     }

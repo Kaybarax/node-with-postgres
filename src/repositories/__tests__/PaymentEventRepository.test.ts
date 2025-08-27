@@ -22,7 +22,7 @@ describe('PostgresPaymentEventRepository', () => {
       event_id: 'evt_123',
       type: 'payment_received',
       invoice_id: '123e4567-e89b-12d3-a456-426614174000',
-      amount_cents: 5000
+      amount_cents: 5000,
     };
 
     it('should create a payment event successfully', async () => {
@@ -33,12 +33,12 @@ describe('PostgresPaymentEventRepository', () => {
         invoice_id: '123e4567-e89b-12d3-a456-426614174000',
         amount_cents: 5000,
         processed_at: '2023-01-01T00:00:00Z',
-        created_at: '2023-01-01T00:00:00Z'
+        created_at: '2023-01-01T00:00:00Z',
       };
 
       mockDb.query.mockResolvedValue({
         rows: [mockEventRow],
-        rowCount: 1
+        rowCount: 1,
       });
 
       const result = await repository.create(mockEventData);
@@ -50,20 +50,22 @@ describe('PostgresPaymentEventRepository', () => {
         invoice_id: mockEventRow.invoice_id,
         amount_cents: mockEventRow.amount_cents,
         processed_at: new Date('2023-01-01T00:00:00Z'),
-        created_at: new Date('2023-01-01T00:00:00Z')
+        created_at: new Date('2023-01-01T00:00:00Z'),
       });
 
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('INSERT INTO payment_events'),
-        [mockEventData.event_id, mockEventData.type, mockEventData.invoice_id, mockEventData.amount_cents]
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO payment_events'), [
+        mockEventData.event_id,
+        mockEventData.type,
+        mockEventData.invoice_id,
+        mockEventData.amount_cents,
+      ]);
     });
 
     it('should throw ConflictError for duplicate event_id', async () => {
       const duplicateError = {
         code: '23505',
         constraint: 'payment_events_event_id_key',
-        message: 'duplicate key value violates unique constraint'
+        message: 'duplicate key value violates unique constraint',
       };
       mockDb.query.mockRejectedValue(duplicateError);
 
@@ -86,12 +88,12 @@ describe('PostgresPaymentEventRepository', () => {
       event_id: 'evt_123',
       type: 'payment_received',
       invoice_id: '123e4567-e89b-12d3-a456-426614174000',
-      amount_cents: 5000
+      amount_cents: 5000,
     };
 
     beforeEach(() => {
       mockClient = {
-        query: jest.fn()
+        query: jest.fn(),
       };
     });
 
@@ -103,28 +105,30 @@ describe('PostgresPaymentEventRepository', () => {
         invoice_id: '123e4567-e89b-12d3-a456-426614174000',
         amount_cents: 5000,
         processed_at: '2023-01-01T00:00:00Z',
-        created_at: '2023-01-01T00:00:00Z'
+        created_at: '2023-01-01T00:00:00Z',
       };
 
       mockClient.query.mockResolvedValue({
         rows: [mockEventRow],
-        rowCount: 1
+        rowCount: 1,
       });
 
       const result = await repository.createInTransaction(mockClient, mockEventData);
 
       expect(result.event_id).toBe(mockEventData.event_id);
-      expect(mockClient.query).toHaveBeenCalledWith(
-        expect.stringContaining('INSERT INTO payment_events'),
-        [mockEventData.event_id, mockEventData.type, mockEventData.invoice_id, mockEventData.amount_cents]
-      );
+      expect(mockClient.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO payment_events'), [
+        mockEventData.event_id,
+        mockEventData.type,
+        mockEventData.invoice_id,
+        mockEventData.amount_cents,
+      ]);
     });
 
     it('should throw ConflictError for duplicate event_id in transaction', async () => {
       const duplicateError = {
         code: '23505',
         constraint: 'payment_events_event_id_key',
-        message: 'duplicate key value violates unique constraint'
+        message: 'duplicate key value violates unique constraint',
       };
       mockClient.query.mockRejectedValue(duplicateError);
 
@@ -143,7 +147,7 @@ describe('PostgresPaymentEventRepository', () => {
           invoice_id: invoiceId,
           amount_cents: 5000,
           processed_at: '2023-01-01T00:00:00Z',
-          created_at: '2023-01-01T00:00:00Z'
+          created_at: '2023-01-01T00:00:00Z',
         },
         {
           id: '456e7890-e89b-12d3-a456-426614174002',
@@ -152,13 +156,13 @@ describe('PostgresPaymentEventRepository', () => {
           invoice_id: invoiceId,
           amount_cents: 1000,
           processed_at: '2023-01-01T01:00:00Z',
-          created_at: '2023-01-01T01:00:00Z'
-        }
+          created_at: '2023-01-01T01:00:00Z',
+        },
       ];
 
       mockDb.query.mockResolvedValue({
         rows: mockEvents,
-        rowCount: 2
+        rowCount: 2,
       });
 
       const result = await repository.findByInvoiceId(invoiceId);
@@ -168,14 +172,14 @@ describe('PostgresPaymentEventRepository', () => {
       expect(result[1]?.event_id).toBe('evt_124');
       expect(mockDb.query).toHaveBeenCalledWith(
         expect.stringContaining('SELECT id, event_id, type, invoice_id, amount_cents, processed_at, created_at'),
-        [invoiceId]
+        [invoiceId],
       );
     });
 
     it('should return empty array when no events found', async () => {
       mockDb.query.mockResolvedValue({
         rows: [],
-        rowCount: 0
+        rowCount: 0,
       });
 
       const result = await repository.findByInvoiceId('non-existent-id');
@@ -194,25 +198,22 @@ describe('PostgresPaymentEventRepository', () => {
   describe('sumAmountsByInvoiceId', () => {
     it('should calculate sum correctly with mixed payment types', async () => {
       const invoiceId = '123e4567-e89b-12d3-a456-426614174000';
-      
+
       mockDb.query.mockResolvedValue({
         rows: [{ total_amount: '4000' }], // 5000 received - 1000 refunded
-        rowCount: 1
+        rowCount: 1,
       });
 
       const result = await repository.sumAmountsByInvoiceId(invoiceId);
 
       expect(result).toBe(4000);
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('SUM'),
-        [invoiceId]
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('SUM'), [invoiceId]);
     });
 
     it('should return 0 when no payments exist', async () => {
       mockDb.query.mockResolvedValue({
         rows: [{ total_amount: '0' }],
-        rowCount: 1
+        rowCount: 1,
       });
 
       const result = await repository.sumAmountsByInvoiceId('no-payments-id');
@@ -223,7 +224,7 @@ describe('PostgresPaymentEventRepository', () => {
     it('should handle only payment_received events', async () => {
       mockDb.query.mockResolvedValue({
         rows: [{ total_amount: '10000' }],
-        rowCount: 1
+        rowCount: 1,
       });
 
       const result = await repository.sumAmountsByInvoiceId('payments-only-id');
@@ -234,7 +235,7 @@ describe('PostgresPaymentEventRepository', () => {
     it('should handle only payment_refunded events', async () => {
       mockDb.query.mockResolvedValue({
         rows: [{ total_amount: '-2000' }],
-        rowCount: 1
+        rowCount: 1,
       });
 
       const result = await repository.sumAmountsByInvoiceId('refunds-only-id');
@@ -255,34 +256,29 @@ describe('PostgresPaymentEventRepository', () => {
 
     beforeEach(() => {
       mockClient = {
-        query: jest.fn()
+        query: jest.fn(),
       };
     });
 
     it('should calculate sum correctly in transaction', async () => {
       const invoiceId = '123e4567-e89b-12d3-a456-426614174000';
-      
+
       mockClient.query.mockResolvedValue({
         rows: [{ total_amount: '4000' }],
-        rowCount: 1
+        rowCount: 1,
       });
 
       const result = await repository.sumAmountsByInvoiceIdInTransaction(mockClient, invoiceId);
 
       expect(result).toBe(4000);
-      expect(mockClient.query).toHaveBeenCalledWith(
-        expect.stringContaining('SUM'),
-        [invoiceId]
-      );
+      expect(mockClient.query).toHaveBeenCalledWith(expect.stringContaining('SUM'), [invoiceId]);
     });
 
     it('should throw DatabaseError when transaction query fails', async () => {
       const error = new Error('Transaction failed');
       mockClient.query.mockRejectedValue(error);
 
-      await expect(
-        repository.sumAmountsByInvoiceIdInTransaction(mockClient, 'test-id')
-      ).rejects.toThrow(DatabaseError);
+      await expect(repository.sumAmountsByInvoiceIdInTransaction(mockClient, 'test-id')).rejects.toThrow(DatabaseError);
     });
   });
 });

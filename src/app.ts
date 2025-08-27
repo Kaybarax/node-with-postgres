@@ -7,14 +7,14 @@ import { Server } from 'http';
 import { Config, databaseConfig } from './config';
 import { db } from './database/connection';
 import { contextLogger } from './utils/logger';
-import { 
-  requestIdMiddleware, 
+import {
+  requestIdMiddleware,
   requestLogger,
   webhookLogger,
-  validateJSON, 
-  validatePaymentWebhook, 
-  errorHandler, 
-  notFoundHandler 
+  validateJSON,
+  validatePaymentWebhook,
+  errorHandler,
+  notFoundHandler,
 } from './middleware';
 import { DefaultWebhookController } from './controllers/WebhookController';
 import { DefaultMonitoringController } from './controllers/MonitoringController';
@@ -52,10 +52,10 @@ export function createApp(config?: Config): Application {
       res.status(400).json({
         error: {
           code: 'INVALID_JSON',
-          message: 'Request body must be valid JSON'
+          message: 'Request body must be valid JSON',
         },
         timestamp: new Date().toISOString(),
-        request_id: 'unknown'
+        request_id: 'unknown',
       });
       return;
     }
@@ -70,10 +70,10 @@ export function createApp(config?: Config): Application {
   const eventQueueRepository = new PostgresEventQueueRepository();
   const invoiceRepository = new PostgresInvoiceRepository();
   const paymentEventRepository = new PostgresPaymentEventRepository();
-  
+
   const eventQueueService = new DefaultEventQueueService(eventQueueRepository);
   const invoiceService = new DefaultInvoiceService(invoiceRepository);
-  
+
   const webhookController = new DefaultWebhookController(eventQueueService, invoiceService);
   const monitoringController = new DefaultMonitoringController();
 
@@ -100,14 +100,9 @@ export function createApp(config?: Config): Application {
   });
 
   // Webhook routes
-  app.post('/webhooks/payments', 
-    validateJSON,
-    validatePaymentWebhook,
-    webhookLogger,
-    async (req, res) => {
-      await webhookController.handlePaymentWebhook(req, res);
-    }
-  );
+  app.post('/webhooks/payments', validateJSON, validatePaymentWebhook, webhookLogger, async (req, res) => {
+    await webhookController.handlePaymentWebhook(req, res);
+  });
 
   // 404 handler for unknown routes
   app.use(notFoundHandler);
@@ -123,7 +118,7 @@ export function createApp(config?: Config): Application {
  */
 export async function initializeApplication(config: Config): Promise<ApplicationContext> {
   contextLogger.info('Initializing application components', {
-    eventType: 'application_init_start'
+    eventType: 'application_init_start',
   });
 
   try {
@@ -132,13 +127,13 @@ export async function initializeApplication(config: Config): Promise<Application
       host: databaseConfig.host,
       port: databaseConfig.port,
       database: databaseConfig.database,
-      eventType: 'database_init_start'
+      eventType: 'database_init_start',
     });
-    
+
     await db.initialize(databaseConfig);
-    
+
     contextLogger.info('Database connection initialized successfully', {
-      eventType: 'database_init_complete'
+      eventType: 'database_init_complete',
     });
 
     // Create Express application
@@ -149,7 +144,7 @@ export async function initializeApplication(config: Config): Promise<Application
       contextLogger.info('HTTP server started', {
         port: config.app.port,
         environment: config.app.environment,
-        eventType: 'http_server_start'
+        eventType: 'http_server_start',
       });
     });
 
@@ -157,54 +152,46 @@ export async function initializeApplication(config: Config): Promise<Application
     contextLogger.info('Initializing event worker', {
       maxConcurrentWorkers: config.eventProcessing.maxConcurrentWorkers,
       pollIntervalMs: config.eventProcessing.pollIntervalMs,
-      eventType: 'event_worker_init_start'
+      eventType: 'event_worker_init_start',
     });
 
     const eventQueueRepository = new PostgresEventQueueRepository();
     const invoiceRepository = new PostgresInvoiceRepository();
     const paymentEventRepository = new PostgresPaymentEventRepository();
     const eventQueueService = new DefaultEventQueueService(eventQueueRepository);
-    
+
     // Set up event processor registry
     const processorRegistry = new DefaultEventProcessorRegistry();
-    const paymentService = new DefaultPaymentService(
-      paymentEventRepository,
-      invoiceRepository
-    );
+    const paymentService = new DefaultPaymentService(paymentEventRepository, invoiceRepository);
     const paymentEventProcessor = new PaymentEventProcessor(paymentService);
     processorRegistry.register(paymentEventProcessor);
-    
-    const eventWorker = new EventWorker(
-      eventQueueService,
-      processorRegistry,
-      {
-        maxConcurrentEvents: config.eventProcessing.maxConcurrentWorkers,
-        pollingIntervalMs: config.eventProcessing.pollIntervalMs
-      }
-    );
+
+    const eventWorker = new EventWorker(eventQueueService, processorRegistry, {
+      maxConcurrentEvents: config.eventProcessing.maxConcurrentWorkers,
+      pollingIntervalMs: config.eventProcessing.pollIntervalMs,
+    });
 
     // Start the event worker
     eventWorker.start();
-    
+
     contextLogger.info('Event worker started successfully', {
-      eventType: 'event_worker_init_complete'
+      eventType: 'event_worker_init_complete',
     });
 
     contextLogger.info('Application initialization completed', {
-      eventType: 'application_init_complete'
+      eventType: 'application_init_complete',
     });
 
     return {
       app,
       server,
-      eventWorker
+      eventWorker,
     };
-
   } catch (error) {
     contextLogger.error('Application initialization failed', {
       error: (error as Error).message,
       stack: (error as Error).stack,
-      eventType: 'application_init_error'
+      eventType: 'application_init_error',
     });
     throw error;
   }
@@ -215,7 +202,7 @@ export async function initializeApplication(config: Config): Promise<Application
  */
 export async function shutdownApplication(context: ApplicationContext): Promise<void> {
   contextLogger.info('Starting application shutdown', {
-    eventType: 'application_shutdown_start'
+    eventType: 'application_shutdown_start',
   });
 
   const shutdownPromises: Promise<void>[] = [];
@@ -223,41 +210,41 @@ export async function shutdownApplication(context: ApplicationContext): Promise<
   // Stop event worker
   if (context.eventWorker) {
     contextLogger.info('Stopping event worker', {
-      eventType: 'event_worker_shutdown_start'
+      eventType: 'event_worker_shutdown_start',
     });
-    
+
     shutdownPromises.push(
       context.eventWorker.stop().then(() => {
         contextLogger.info('Event worker stopped', {
-          eventType: 'event_worker_shutdown_complete'
+          eventType: 'event_worker_shutdown_complete',
         });
-      })
+      }),
     );
   }
 
   // Close HTTP server
   if (context.server) {
     contextLogger.info('Closing HTTP server', {
-      eventType: 'http_server_shutdown_start'
+      eventType: 'http_server_shutdown_start',
     });
-    
+
     shutdownPromises.push(
       new Promise<void>((resolve, reject) => {
-        context.server.close((error) => {
+        context.server.close(error => {
           if (error) {
             contextLogger.error('Error closing HTTP server', {
               error: error.message,
-              eventType: 'http_server_shutdown_error'
+              eventType: 'http_server_shutdown_error',
             });
             reject(error);
           } else {
             contextLogger.info('HTTP server closed', {
-              eventType: 'http_server_shutdown_complete'
+              eventType: 'http_server_shutdown_complete',
             });
             resolve();
           }
         });
-      })
+      }),
     );
   }
 
@@ -265,15 +252,15 @@ export async function shutdownApplication(context: ApplicationContext): Promise<
   shutdownPromises.push(
     db.close().then(() => {
       contextLogger.info('Database connection closed', {
-        eventType: 'database_shutdown_complete'
+        eventType: 'database_shutdown_complete',
       });
-    })
+    }),
   );
 
   // Wait for all shutdown operations to complete
   await Promise.all(shutdownPromises);
 
   contextLogger.info('Application shutdown completed', {
-    eventType: 'application_shutdown_complete'
+    eventType: 'application_shutdown_complete',
   });
 }

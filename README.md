@@ -34,6 +34,7 @@ src/
 ### Using Docker (Recommended)
 
 1. **Development environment:**
+
    ```bash
    npm run docker:dev
    ```
@@ -46,17 +47,20 @@ src/
 ### Local Development
 
 1. **Install dependencies:**
+
    ```bash
    npm install
    ```
 
 2. **Set up environment:**
+
    ```bash
    cp .env.example .env
    # Edit .env with your configuration
    ```
 
 3. **Start PostgreSQL:**
+
    ```bash
    docker run -d --name postgres-dev \
      -e POSTGRES_DB=payment_webhook_system \
@@ -74,9 +78,11 @@ src/
 ## API Endpoints
 
 ### Webhook Endpoints
+
 - `POST /webhooks/payments` - Process payment events
 
 ### Health & Monitoring
+
 - `GET /health` - Overall health status
 - `GET /health/live` - Liveness probe
 - `GET /health/ready` - Readiness probe
@@ -96,21 +102,25 @@ The application uses environment variables for configuration. See `.env.example`
 ## Available Scripts
 
 ### Development
+
 - `npm run dev` - Run in development mode with hot reloading
 - `npm run build` - Compile TypeScript to JavaScript
 - `npm start` - Run the compiled application
 
 ### Testing
+
 - `npm test` - Run all tests
 - `npm run test:watch` - Run tests in watch mode
 - `npm run test:coverage` - Run tests with coverage report
 
 ### Database
+
 - `npm run migrate` - Run database migrations
 - `npm run db:setup` - Initialize database
 - `npm run db:test-setup` - Set up test database
 
 ### Docker
+
 - `npm run docker:dev` - Start development environment
 - `npm run docker:prod` - Start production environment
 - `npm run docker:test` - Run tests in Docker
@@ -123,6 +133,7 @@ For detailed deployment instructions, see [DEPLOYMENT.md](./DEPLOYMENT.md).
 ### Quick Deployment
 
 1. **Using deployment script:**
+
    ```bash
    ./scripts/deploy.sh production
    ```

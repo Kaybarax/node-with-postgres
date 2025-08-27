@@ -30,12 +30,12 @@ export class PostgresPaymentEventRepository implements PaymentEventRepository {
         VALUES ($1, $2, $3, $4)
         RETURNING id, event_id, type, invoice_id, amount_cents, processed_at, created_at
       `;
-      
+
       const result = await db.query(query, [
         eventData.event_id,
         eventData.type,
         eventData.invoice_id,
-        eventData.amount_cents
+        eventData.amount_cents,
       ]);
 
       const row = result.rows[0];
@@ -46,14 +46,14 @@ export class PostgresPaymentEventRepository implements PaymentEventRepository {
         invoice_id: row.invoice_id,
         amount_cents: row.amount_cents,
         processed_at: new Date(row.processed_at),
-        created_at: new Date(row.created_at)
+        created_at: new Date(row.created_at),
       };
 
       logger.info('Payment event created', {
         eventId: paymentEvent.event_id,
         invoiceId: paymentEvent.invoice_id,
         type: paymentEvent.type,
-        amount: paymentEvent.amount_cents
+        amount: paymentEvent.amount_cents,
       });
 
       return paymentEvent;
@@ -62,20 +62,20 @@ export class PostgresPaymentEventRepository implements PaymentEventRepository {
       if ((error as any).code === '23505' && (error as any).constraint === 'payment_events_event_id_key') {
         logger.warn('Duplicate payment event detected', {
           eventId: eventData.event_id,
-          invoiceId: eventData.invoice_id
+          invoiceId: eventData.invoice_id,
         });
         throw new ConflictError(`Payment event already exists: ${eventData.event_id}`, {
-          eventId: eventData.event_id
+          eventId: eventData.event_id,
         });
       }
 
       logger.error('Failed to create payment event', {
         eventId: eventData.event_id,
         invoiceId: eventData.invoice_id,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw new DatabaseError(`Failed to create payment event: ${(error as Error).message}`, {
-        eventId: eventData.event_id
+        eventId: eventData.event_id,
       });
     }
   }
@@ -90,12 +90,12 @@ export class PostgresPaymentEventRepository implements PaymentEventRepository {
         VALUES ($1, $2, $3, $4)
         RETURNING id, event_id, type, invoice_id, amount_cents, processed_at, created_at
       `;
-      
+
       const result = await client.query(query, [
         eventData.event_id,
         eventData.type,
         eventData.invoice_id,
-        eventData.amount_cents
+        eventData.amount_cents,
       ]);
 
       const row = result.rows[0];
@@ -106,13 +106,13 @@ export class PostgresPaymentEventRepository implements PaymentEventRepository {
         invoice_id: row.invoice_id,
         amount_cents: row.amount_cents,
         processed_at: new Date(row.processed_at),
-        created_at: new Date(row.created_at)
+        created_at: new Date(row.created_at),
       };
 
       logger.debug('Payment event created in transaction', {
         eventId: paymentEvent.event_id,
         invoiceId: paymentEvent.invoice_id,
-        type: paymentEvent.type
+        type: paymentEvent.type,
       });
 
       return paymentEvent;
@@ -121,20 +121,20 @@ export class PostgresPaymentEventRepository implements PaymentEventRepository {
       if ((error as any).code === '23505' && (error as any).constraint === 'payment_events_event_id_key') {
         logger.warn('Duplicate payment event detected in transaction', {
           eventId: eventData.event_id,
-          invoiceId: eventData.invoice_id
+          invoiceId: eventData.invoice_id,
         });
         throw new ConflictError(`Payment event already exists: ${eventData.event_id}`, {
-          eventId: eventData.event_id
+          eventId: eventData.event_id,
         });
       }
 
       logger.error('Failed to create payment event in transaction', {
         eventId: eventData.event_id,
         invoiceId: eventData.invoice_id,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw new DatabaseError(`Failed to create payment event: ${(error as Error).message}`, {
-        eventId: eventData.event_id
+        eventId: eventData.event_id,
       });
     }
   }
@@ -150,9 +150,9 @@ export class PostgresPaymentEventRepository implements PaymentEventRepository {
         WHERE invoice_id = $1
         ORDER BY created_at ASC
       `;
-      
+
       const result = await db.query(query, [invoiceId]);
-      
+
       const paymentEvents: PaymentEvent[] = result.rows.map((row: any) => ({
         id: row.id,
         event_id: row.event_id,
@@ -160,22 +160,22 @@ export class PostgresPaymentEventRepository implements PaymentEventRepository {
         invoice_id: row.invoice_id,
         amount_cents: row.amount_cents,
         processed_at: new Date(row.processed_at),
-        created_at: new Date(row.created_at)
+        created_at: new Date(row.created_at),
       }));
 
       logger.debug('Payment events found for invoice', {
         invoiceId,
-        eventCount: paymentEvents.length
+        eventCount: paymentEvents.length,
       });
 
       return paymentEvents;
     } catch (error) {
       logger.error('Failed to find payment events by invoice ID', {
         invoiceId,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw new DatabaseError(`Failed to find payment events: ${(error as Error).message}`, {
-        invoiceId
+        invoiceId,
       });
     }
   }
@@ -201,23 +201,23 @@ export class PostgresPaymentEventRepository implements PaymentEventRepository {
         FROM payment_events
         WHERE invoice_id = $1
       `;
-      
+
       const result = await db.query(query, [invoiceId]);
       const totalAmount = parseInt(result.rows[0].total_amount, 10);
 
       logger.debug('Payment amounts summed for invoice', {
         invoiceId,
-        totalAmount
+        totalAmount,
       });
 
       return totalAmount;
     } catch (error) {
       logger.error('Failed to sum payment amounts by invoice ID', {
         invoiceId,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw new DatabaseError(`Failed to sum payment amounts: ${(error as Error).message}`, {
-        invoiceId
+        invoiceId,
       });
     }
   }
@@ -242,23 +242,23 @@ export class PostgresPaymentEventRepository implements PaymentEventRepository {
         FROM payment_events
         WHERE invoice_id = $1
       `;
-      
+
       const result = await client.query(query, [invoiceId]);
       const totalAmount = parseInt(result.rows[0].total_amount, 10);
 
       logger.debug('Payment amounts summed for invoice in transaction', {
         invoiceId,
-        totalAmount
+        totalAmount,
       });
 
       return totalAmount;
     } catch (error) {
       logger.error('Failed to sum payment amounts by invoice ID in transaction', {
         invoiceId,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw new DatabaseError(`Failed to sum payment amounts: ${(error as Error).message}`, {
-        invoiceId
+        invoiceId,
       });
     }
   }

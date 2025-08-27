@@ -2,12 +2,7 @@
  * Unit tests for validation schemas
  */
 
-import {
-  PaymentWebhookRequestSchema,
-  InvoiceSchema,
-  PaymentEventSchema,
-  QueuedEventSchema
-} from '../validation';
+import { PaymentWebhookRequestSchema, InvoiceSchema, PaymentEventSchema, QueuedEventSchema } from '../validation';
 
 describe('PaymentWebhookRequestSchema', () => {
   it('should validate a valid payment webhook request', () => {
@@ -15,7 +10,7 @@ describe('PaymentWebhookRequestSchema', () => {
       event_id: 'evt_123',
       type: 'payment_received' as const,
       invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-      amount_cents: 1000
+      amount_cents: 1000,
     };
 
     const result = PaymentWebhookRequestSchema.safeParse(validRequest);
@@ -27,7 +22,7 @@ describe('PaymentWebhookRequestSchema', () => {
       event_id: 'evt_123',
       type: 'invalid_type',
       invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-      amount_cents: 1000
+      amount_cents: 1000,
     };
 
     const result = PaymentWebhookRequestSchema.safeParse(invalidRequest);
@@ -42,7 +37,7 @@ describe('PaymentWebhookRequestSchema', () => {
       event_id: 'evt_123',
       type: 'payment_received' as const,
       invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-      amount_cents: -100
+      amount_cents: -100,
     };
 
     const result = PaymentWebhookRequestSchema.safeParse(invalidRequest);
@@ -57,7 +52,7 @@ describe('PaymentWebhookRequestSchema', () => {
       event_id: 'evt_123',
       type: 'payment_received' as const,
       invoice_id: 'invalid-uuid',
-      amount_cents: 1000
+      amount_cents: 1000,
     };
 
     const result = PaymentWebhookRequestSchema.safeParse(invalidRequest);
@@ -69,7 +64,7 @@ describe('PaymentWebhookRequestSchema', () => {
 
   it('should reject missing required fields', () => {
     const invalidRequest = {
-      event_id: 'evt_123'
+      event_id: 'evt_123',
       // Missing type, invoice_id, amount_cents
     };
 
@@ -85,7 +80,7 @@ describe('InvoiceSchema', () => {
   it('should validate a valid invoice', () => {
     const validInvoice = {
       amount_cents: 5000,
-      status: 'sent' as const
+      status: 'sent' as const,
     };
 
     const result = InvoiceSchema.safeParse(validInvoice);
@@ -97,7 +92,7 @@ describe('InvoiceSchema', () => {
 
   it('should use default status when not provided', () => {
     const invoice = {
-      amount_cents: 5000
+      amount_cents: 5000,
     };
 
     const result = InvoiceSchema.safeParse(invoice);
@@ -112,7 +107,7 @@ describe('QueuedEventSchema', () => {
   it('should validate a valid queued event', () => {
     const validEvent = {
       event_type: 'payment_webhook',
-      payload: { event_id: 'evt_123', type: 'payment_received' }
+      payload: { event_id: 'evt_123', type: 'payment_received' },
     };
 
     const result = QueuedEventSchema.safeParse(validEvent);

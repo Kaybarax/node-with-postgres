@@ -10,7 +10,10 @@ export abstract class AppError extends Error {
   abstract readonly code: string;
   readonly isOperational: boolean = true;
 
-  constructor(message: string, public readonly details?: object) {
+  constructor(
+    message: string,
+    public readonly details?: object,
+  ) {
     super(message);
     this.name = this.constructor.name;
     Error.captureStackTrace(this, this.constructor);
@@ -21,9 +24,9 @@ export abstract class AppError extends Error {
       error: {
         code: this.code,
         message: this.message,
-        details: this.details
+        details: this.details,
       },
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
   }
 }

@@ -25,16 +25,16 @@ describe('PostgresEventQueueRepository', () => {
 
       mockDb.query.mockResolvedValue({
         rows: [{ id: mockEventId }],
-        rowCount: 1
+        rowCount: 1,
       });
 
       const result = await repository.enqueue(eventType, payload);
 
       expect(result).toBe(mockEventId);
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('INSERT INTO event_queue'),
-        [eventType, JSON.stringify(payload)]
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO event_queue'), [
+        eventType,
+        JSON.stringify(payload),
+      ]);
     });
 
     it('should throw DatabaseError when enqueue fails', async () => {
@@ -58,15 +58,16 @@ describe('PostgresEventQueueRepository', () => {
         next_retry_at: null,
         error_message: null,
         created_at: '2023-01-01T00:00:00Z',
-        updated_at: '2023-01-01T00:00:00Z'
+        updated_at: '2023-01-01T00:00:00Z',
       };
 
       // Mock the transaction callback
-      mockDb.transaction.mockImplementation(async (callback) => {
+      mockDb.transaction.mockImplementation(async callback => {
         const mockClient = {
-          query: jest.fn()
+          query: jest
+            .fn()
             .mockResolvedValueOnce({ rows: [mockEventRow], rowCount: 1 }) // SELECT
-            .mockResolvedValueOnce({ rowCount: 1 }) // UPDATE
+            .mockResolvedValueOnce({ rowCount: 1 }), // UPDATE
         };
         return await callback(mockClient as any);
       });
@@ -81,14 +82,14 @@ describe('PostgresEventQueueRepository', () => {
         attempts: 0,
         max_attempts: 3,
         created_at: new Date('2023-01-01T00:00:00Z'),
-        updated_at: expect.any(Date)
+        updated_at: expect.any(Date),
       });
     });
 
     it('should return null when no events are available', async () => {
-      mockDb.transaction.mockImplementation(async (callback) => {
+      mockDb.transaction.mockImplementation(async callback => {
         const mockClient = {
-          query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 })
+          query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 }),
         };
         return await callback(mockClient as any);
       });
@@ -110,24 +111,23 @@ describe('PostgresEventQueueRepository', () => {
   describe('markCompleted', () => {
     it('should mark an event as completed successfully', async () => {
       mockDb.query.mockResolvedValue({
-        rowCount: 1
+        rowCount: 1,
       });
 
       await repository.markCompleted('test-event-id');
 
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('UPDATE event_queue'),
-        ['test-event-id']
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('UPDATE event_queue'), ['test-event-id']);
     });
 
     it('should throw DatabaseError when event not found or not processing', async () => {
       mockDb.query.mockResolvedValue({
-        rowCount: 0
+        rowCount: 0,
       });
 
       await expect(repository.markCompleted('non-existent-id')).rejects.toThrow(DatabaseError);
-      await expect(repository.markCompleted('non-existent-id')).rejects.toThrow('Event not found or not in processing state');
+      await expect(repository.markCompleted('non-existent-id')).rejects.toThrow(
+        'Event not found or not in processing state',
+      );
     });
 
     it('should throw DatabaseError when update fails', async () => {
@@ -142,14 +142,15 @@ describe('PostgresEventQueueRepository', () => {
     it('should mark event for retry when under max attempts', async () => {
       const mockEventRow = {
         attempts: 1,
-        max_attempts: 3
+        max_attempts: 3,
       };
 
-      mockDb.transaction.mockImplementation(async (callback) => {
+      mockDb.transaction.mockImplementation(async callback => {
         const mockClient = {
-          query: jest.fn()
+          query: jest
+            .fn()
             .mockResolvedValueOnce({ rows: [mockEventRow], rowCount: 1 }) // SELECT
-            .mockResolvedValueOnce({ rowCount: 1 }) // UPDATE
+            .mockResolvedValueOnce({ rowCount: 1 }), // UPDATE
         };
         return await callback(mockClient as any);
       });
@@ -162,14 +163,15 @@ describe('PostgresEventQueueRepository', () => {
     it('should permanently fail event when max attempts reached', async () => {
       const mockEventRow = {
         attempts: 2,
-        max_attempts: 3
+        max_attempts: 3,
       };
 
-      mockDb.transaction.mockImplementation(async (callback) => {
+      mockDb.transaction.mockImplementation(async callback => {
         const mockClient = {
-          query: jest.fn()
+          query: jest
+            .fn()
             .mockResolvedValueOnce({ rows: [mockEventRow], rowCount: 1 }) // SELECT
-            .mockResolvedValueOnce({ rowCount: 1 }) // UPDATE
+            .mockResolvedValueOnce({ rowCount: 1 }), // UPDATE
         };
         return await callback(mockClient as any);
       });
@@ -180,9 +182,9 @@ describe('PostgresEventQueueRepository', () => {
     });
 
     it('should throw DatabaseError when event not found', async () => {
-      mockDb.transaction.mockImplementation(async (callback) => {
+      mockDb.transaction.mockImplementation(async callback => {
         const mockClient = {
-          query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 })
+          query: jest.fn().mockResolvedValue({ rows: [], rowCount: 0 }),
         };
         return await callback(mockClient as any);
       });
@@ -204,12 +206,12 @@ describe('PostgresEventQueueRepository', () => {
         { status: 'pending', count: '5' },
         { status: 'processing', count: '2' },
         { status: 'completed', count: '10' },
-        { status: 'failed', count: '1' }
+        { status: 'failed', count: '1' },
       ];
 
       mockDb.query.mockResolvedValue({
         rows: mockStatsRows,
-        rowCount: 4
+        rowCount: 4,
       });
 
       const result = await repository.getQueueStats();
@@ -218,14 +220,14 @@ describe('PostgresEventQueueRepository', () => {
         pending: 5,
         processing: 2,
         completed: 10,
-        failed: 1
+        failed: 1,
       });
     });
 
     it('should return zero stats when no events exist', async () => {
       mockDb.query.mockResolvedValue({
         rows: [],
-        rowCount: 0
+        rowCount: 0,
       });
 
       const result = await repository.getQueueStats();
@@ -234,7 +236,7 @@ describe('PostgresEventQueueRepository', () => {
         pending: 0,
         processing: 0,
         completed: 0,
-        failed: 0
+        failed: 0,
       });
     });
 
@@ -249,20 +251,18 @@ describe('PostgresEventQueueRepository', () => {
   describe('cleanupCompletedEvents', () => {
     it('should cleanup completed events successfully', async () => {
       mockDb.query.mockResolvedValue({
-        rowCount: 5
+        rowCount: 5,
       });
 
       const result = await repository.cleanupCompletedEvents(7);
 
       expect(result).toBe(5);
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('DELETE FROM event_queue')
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('DELETE FROM event_queue'));
     });
 
     it('should use default cleanup period when not specified', async () => {
       mockDb.query.mockResolvedValue({
-        rowCount: 3
+        rowCount: 3,
       });
 
       const result = await repository.cleanupCompletedEvents();

@@ -23,6 +23,6 @@ export function requestIdMiddleware(req: Request, res: Response, next: NextFunct
 
   // For successful / normal flows we still expose the ID (even if generated)
   res.setHeader('x-request-id', requestId);
-  
+
   next();
 }

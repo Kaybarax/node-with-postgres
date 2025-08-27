@@ -16,7 +16,7 @@ describe('Error Handling Integration Tests', () => {
 
   beforeAll(async () => {
     await setupTestDatabase();
-  app = createApp(config);
+    app = createApp(config);
   });
 
   afterAll(async () => {
@@ -28,7 +28,7 @@ describe('Error Handling Integration Tests', () => {
     await db.query('TRUNCATE TABLE payment_events CASCADE');
     await db.query('TRUNCATE TABLE event_queue CASCADE');
     await db.query('TRUNCATE TABLE invoices CASCADE');
-    
+
     // Create fresh test fixtures
     const fixtures = await createTestFixtures();
     testInvoiceId = fixtures.invoiceId;
@@ -41,13 +41,10 @@ describe('Error Handling Integration Tests', () => {
         event_id: 'test-event-123',
         type: 'invalid_event_type', // Invalid type
         invoice_id: testInvoiceId,
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .send(invalidPayload)
-        .expect(400);
+      const response = await request(app).post('/webhooks/payments').send(invalidPayload).expect(400);
 
       expect(response.body).toMatchObject({
         error: {
@@ -56,12 +53,12 @@ describe('Error Handling Integration Tests', () => {
           details: expect.arrayContaining([
             expect.objectContaining({
               field: 'type',
-              message: 'Invalid event type. Must be payment_received or payment_refunded'
-            })
-          ])
+              message: 'Invalid event type. Must be payment_received or payment_refunded',
+            }),
+          ]),
         },
         timestamp: expect.any(String),
-        request_id: expect.any(String)
+        request_id: expect.any(String),
       });
     });
 
@@ -70,7 +67,7 @@ describe('Error Handling Integration Tests', () => {
       const testCases = [
         { amount_cents: 0, description: 'zero amount' },
         { amount_cents: -100, description: 'negative amount' },
-        { amount_cents: 1.5, description: 'decimal amount' }
+        { amount_cents: 1.5, description: 'decimal amount' },
       ];
 
       for (const testCase of testCases) {
@@ -78,22 +75,19 @@ describe('Error Handling Integration Tests', () => {
           event_id: `test-${testCase.description.replace(' ', '-')}`,
           type: 'payment_received',
           invoice_id: testInvoiceId,
-          amount_cents: testCase.amount_cents
+          amount_cents: testCase.amount_cents,
         };
 
-        const response = await request(app)
-          .post('/webhooks/payments')
-          .send(invalidPayload)
-          .expect(400);
+        const response = await request(app).post('/webhooks/payments').send(invalidPayload).expect(400);
 
         expect(response.body.error.code).toBe('VALIDATION_ERROR');
         expect(response.body.error.details).toEqual(
           expect.arrayContaining([
             expect.objectContaining({
               field: 'amount_cents',
-              message: expect.stringContaining('positive')
-            })
-          ])
+              message: expect.stringContaining('positive'),
+            }),
+          ]),
         );
       }
     });
@@ -106,52 +100,49 @@ describe('Error Handling Integration Tests', () => {
             // Missing event_id
             type: 'payment_received',
             invoice_id: testInvoiceId,
-            amount_cents: 5000
+            amount_cents: 5000,
           },
-          missingField: 'event_id'
+          missingField: 'event_id',
         },
         {
           payload: {
             event_id: 'test-event-123',
             // Missing type
             invoice_id: testInvoiceId,
-            amount_cents: 5000
+            amount_cents: 5000,
           },
-          missingField: 'type'
+          missingField: 'type',
         },
         {
           payload: {
             event_id: 'test-event-123',
             type: 'payment_received',
             // Missing invoice_id
-            amount_cents: 5000
+            amount_cents: 5000,
           },
-          missingField: 'invoice_id'
+          missingField: 'invoice_id',
         },
         {
           payload: {
             event_id: 'test-event-123',
             type: 'payment_received',
-            invoice_id: testInvoiceId
+            invoice_id: testInvoiceId,
             // Missing amount_cents
           },
-          missingField: 'amount_cents'
-        }
+          missingField: 'amount_cents',
+        },
       ];
 
       for (const testCase of testCases) {
-        const response = await request(app)
-          .post('/webhooks/payments')
-          .send(testCase.payload)
-          .expect(400);
+        const response = await request(app).post('/webhooks/payments').send(testCase.payload).expect(400);
 
         expect(response.body.error.code).toBe('VALIDATION_ERROR');
         expect(response.body.error.details).toEqual(
           expect.arrayContaining([
             expect.objectContaining({
-              field: testCase.missingField
-            })
-          ])
+              field: testCase.missingField,
+            }),
+          ]),
         );
       }
     });
@@ -167,10 +158,10 @@ describe('Error Handling Integration Tests', () => {
       expect(response.body).toMatchObject({
         error: {
           code: 'INVALID_JSON',
-          message: 'Request body must be valid JSON'
+          message: 'Request body must be valid JSON',
         },
         timestamp: expect.any(String),
-        request_id: expect.any(String)
+        request_id: expect.any(String),
       });
     });
 
@@ -180,7 +171,7 @@ describe('Error Handling Integration Tests', () => {
         event_id: 'test-event-123',
         type: 'payment_received',
         invoice_id: testInvoiceId,
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
       const response = await request(app)
@@ -192,10 +183,10 @@ describe('Error Handling Integration Tests', () => {
       expect(response.body).toMatchObject({
         error: {
           code: 'INVALID_CONTENT_TYPE',
-          message: 'Content-Type must be application/json'
+          message: 'Content-Type must be application/json',
         },
         timestamp: expect.any(String),
-        request_id: expect.any(String)
+        request_id: expect.any(String),
       });
     });
 
@@ -205,22 +196,19 @@ describe('Error Handling Integration Tests', () => {
         event_id: 'test-event-123',
         type: 'payment_received',
         invoice_id: 'not-a-valid-uuid',
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .send(invalidPayload)
-        .expect(400);
+      const response = await request(app).post('/webhooks/payments').send(invalidPayload).expect(400);
 
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
       expect(response.body.error.details).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             field: 'invoice_id',
-            message: 'Invoice ID must be a valid UUID'
-          })
-        ])
+            message: 'Invoice ID must be a valid UUID',
+          }),
+        ]),
       );
     });
 
@@ -233,22 +221,19 @@ describe('Error Handling Integration Tests', () => {
           event_id: eventId,
           type: 'payment_received',
           invoice_id: testInvoiceId,
-          amount_cents: 5000
+          amount_cents: 5000,
         };
 
-        const response = await request(app)
-          .post('/webhooks/payments')
-          .send(invalidPayload)
-          .expect(400);
+        const response = await request(app).post('/webhooks/payments').send(invalidPayload).expect(400);
 
         expect(response.body.error.code).toBe('VALIDATION_ERROR');
         expect(response.body.error.details).toEqual(
           expect.arrayContaining([
             expect.objectContaining({
               field: 'event_id',
-              message: 'Event ID is required'
-            })
-          ])
+              message: 'Event ID is required',
+            }),
+          ]),
         );
       }
     });
@@ -259,17 +244,14 @@ describe('Error Handling Integration Tests', () => {
         event_id: '', // Empty event_id
         type: 'invalid_type', // Invalid type
         invoice_id: 'not-a-uuid', // Invalid UUID
-        amount_cents: -100 // Negative amount
+        amount_cents: -100, // Negative amount
       };
 
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .send(invalidPayload)
-        .expect(400);
+      const response = await request(app).post('/webhooks/payments').send(invalidPayload).expect(400);
 
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
       expect(response.body.error.details).toHaveLength(4);
-      
+
       const errorFields = response.body.error.details.map((err: any) => err.field);
       expect(errorFields).toContain('event_id');
       expect(errorFields).toContain('type');
@@ -282,50 +264,43 @@ describe('Error Handling Integration Tests', () => {
     it('should return 404 for non-existent invoice_id', async () => {
       // Requirement 3.2: Non-existent invoice_id validation
       const nonExistentInvoiceId = '00000000-0000-0000-0000-000000000000';
-      
+
       const validPayload = {
         event_id: 'test-event-123',
         type: 'payment_received',
         invoice_id: nonExistentInvoiceId,
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .send(validPayload)
-        .expect(404);
+      const response = await request(app).post('/webhooks/payments').send(validPayload).expect(404);
 
       expect(response.body).toMatchObject({
         error: {
           code: 'INVOICE_NOT_FOUND',
-          message: expect.stringContaining('Invoice not found')
+          message: expect.stringContaining('Invoice not found'),
         },
         timestamp: expect.any(String),
-        request_id: expect.any(String)
+        request_id: expect.any(String),
       });
     });
 
     it('should return 404 for unknown routes', async () => {
       // Test 404 handler for unknown routes
-      const response = await request(app)
-        .get('/unknown/route')
-        .expect(404);
+      const response = await request(app).get('/unknown/route').expect(404);
 
       expect(response.body).toMatchObject({
         error: {
           code: 'NOT_FOUND',
-          message: 'Route GET /unknown/route not found'
+          message: 'Route GET /unknown/route not found',
         },
         timestamp: expect.any(String),
-        request_id: expect.any(String)
+        request_id: expect.any(String),
       });
     });
 
     it('should return 404 for wrong HTTP method on webhook endpoint', async () => {
       // Test wrong HTTP method
-      const response = await request(app)
-        .get('/webhooks/payments')
-        .expect(404);
+      const response = await request(app).get('/webhooks/payments').expect(404);
 
       expect(response.body.error.code).toBe('NOT_FOUND');
     });
@@ -340,21 +315,18 @@ describe('Error Handling Integration Tests', () => {
         event_id: 'test-db-error',
         type: 'payment_received',
         invoice_id: testInvoiceId,
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .send(validPayload)
-        .expect(500);
+      const response = await request(app).post('/webhooks/payments').send(validPayload).expect(500);
 
       expect(response.body).toMatchObject({
         error: {
           code: 'DATABASE_ERROR',
-          message: 'A database error occurred while processing the request'
+          message: 'A database error occurred while processing the request',
         },
         timestamp: expect.any(String),
-        request_id: expect.any(String)
+        request_id: expect.any(String),
       });
 
       // Reconnect database for other tests
@@ -363,28 +335,28 @@ describe('Error Handling Integration Tests', () => {
 
     it('should handle database constraint violations', async () => {
       // Create a payment event first
-      await db.query(`
+      await db.query(
+        `
         INSERT INTO payment_events (event_id, type, invoice_id, amount_cents)
         VALUES ($1, $2, $3, $4)
-      `, ['duplicate-event-id', 'payment_received', testInvoiceId, 5000]);
+      `,
+        ['duplicate-event-id', 'payment_received', testInvoiceId, 5000],
+      );
 
       // Try to create another event with the same event_id (should violate unique constraint)
       const duplicatePayload = {
         event_id: 'duplicate-event-id',
         type: 'payment_received',
         invoice_id: testInvoiceId,
-        amount_cents: 3000
+        amount_cents: 3000,
       };
 
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .send(duplicatePayload)
-        .expect(202); // Webhook accepts but processing will fail
+      const response = await request(app).post('/webhooks/payments').send(duplicatePayload).expect(202); // Webhook accepts but processing will fail
 
       // Verify the event was queued
       const queueResult = await db.query(
         'SELECT * FROM event_queue WHERE event_type = $1 ORDER BY created_at DESC LIMIT 1',
-        ['payment_webhook']
+        ['payment_webhook'],
       );
       expect(queueResult.rows).toHaveLength(1);
       expect(queueResult.rows[0].payload).toEqual(duplicatePayload);
@@ -393,47 +365,40 @@ describe('Error Handling Integration Tests', () => {
     it('should handle database transaction rollback scenarios', async () => {
       // Test transaction rollback by creating an invalid scenario
       // This would be tested at the service level where transactions are managed
-      
+
       // Create a scenario where invoice update might fail
       const validPayload = {
         event_id: 'transaction-test',
         type: 'payment_received',
         invoice_id: testInvoiceId,
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
       // Send valid webhook (should succeed in queuing)
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .send(validPayload)
-        .expect(202);
+      const response = await request(app).post('/webhooks/payments').send(validPayload).expect(202);
 
       expect(response.body.success).toBe(true);
 
       // Verify event was queued
-      const queueResult = await db.query(
-        'SELECT COUNT(*) as count FROM event_queue WHERE event_type = $1',
-        ['payment_webhook']
-      );
+      const queueResult = await db.query('SELECT COUNT(*) as count FROM event_queue WHERE event_type = $1', [
+        'payment_webhook',
+      ]);
       expect(parseInt(queueResult.rows[0].count)).toBe(1);
     });
 
     it('should handle database timeout scenarios', async () => {
       // Simulate a slow database operation by creating a long-running query
       // This is more of a conceptual test since we can't easily simulate timeouts
-      
+
       const validPayload = {
         event_id: 'timeout-test',
         type: 'payment_received',
         invoice_id: testInvoiceId,
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
       // The webhook should still accept the request even if database is slow
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .send(validPayload)
-        .expect(202);
+      const response = await request(app).post('/webhooks/payments').send(validPayload).expect(202);
 
       expect(response.body.success).toBe(true);
     });
@@ -443,19 +408,16 @@ describe('Error Handling Integration Tests', () => {
     it('should handle large request payloads', async () => {
       // Test with a very large event_id to simulate large payload
       const largeEventId = 'x'.repeat(10000); // 10KB event ID
-      
+
       const largePayload = {
         event_id: largeEventId,
         type: 'payment_received',
         invoice_id: testInvoiceId,
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
       // Should still be accepted if within Express limits
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .send(largePayload)
-        .expect(202);
+      const response = await request(app).post('/webhooks/payments').send(largePayload).expect(202);
 
       expect(response.body.success).toBe(true);
     });
@@ -466,13 +428,10 @@ describe('Error Handling Integration Tests', () => {
         event_id: 'no-request-id-test',
         type: 'payment_received',
         invoice_id: testInvoiceId,
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .send(validPayload)
-        .expect(202);
+      const response = await request(app).post('/webhooks/payments').send(validPayload).expect(202);
 
       expect(response.body.success).toBe(true);
     });
@@ -483,14 +442,10 @@ describe('Error Handling Integration Tests', () => {
         event_id: `concurrent-${i}-${Date.now()}`,
         type: 'payment_received' as const,
         invoice_id: testInvoiceId,
-        amount_cents: 1000
+        amount_cents: 1000,
       }));
 
-      const promises = concurrentRequests.map(payload =>
-        request(app)
-          .post('/webhooks/payments')
-          .send(payload)
-      );
+      const promises = concurrentRequests.map(payload => request(app).post('/webhooks/payments').send(payload));
 
       const responses = await Promise.all(promises);
 
@@ -501,10 +456,9 @@ describe('Error Handling Integration Tests', () => {
       });
 
       // Verify all events were queued
-      const queueResult = await db.query(
-        'SELECT COUNT(*) as count FROM event_queue WHERE event_type = $1',
-        ['payment_webhook']
-      );
+      const queueResult = await db.query('SELECT COUNT(*) as count FROM event_queue WHERE event_type = $1', [
+        'payment_webhook',
+      ]);
       expect(parseInt(queueResult.rows[0].count)).toBe(10);
     });
 
@@ -514,7 +468,7 @@ describe('Error Handling Integration Tests', () => {
         event_id: 'malformed-headers-test',
         type: 'payment_received',
         invoice_id: testInvoiceId,
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
       const response = await request(app)
@@ -558,7 +512,7 @@ describe('Error Handling Integration Tests', () => {
           name: 'validation error',
           payload: { invalid: 'payload' },
           expectedCode: 'VALIDATION_ERROR',
-          expectedStatus: 400
+          expectedStatus: 400,
         },
         {
           name: 'not found error',
@@ -566,11 +520,11 @@ describe('Error Handling Integration Tests', () => {
             event_id: 'test-404',
             type: 'payment_received',
             invoice_id: '00000000-0000-0000-0000-000000000000',
-            amount_cents: 5000
+            amount_cents: 5000,
           },
           expectedCode: 'INVOICE_NOT_FOUND',
-          expectedStatus: 404
-        }
+          expectedStatus: 404,
+        },
       ];
 
       for (const scenario of errorScenarios) {
@@ -583,15 +537,15 @@ describe('Error Handling Integration Tests', () => {
         expect(response.body).toMatchObject({
           error: {
             code: scenario.expectedCode,
-            message: expect.any(String)
+            message: expect.any(String),
           },
           timestamp: expect.any(String),
-          request_id: expect.any(String)
+          request_id: expect.any(String),
         });
 
         // Verify timestamp is valid ISO string
         expect(() => new Date(response.body.timestamp)).not.toThrow();
-        
+
         // Verify request_id is present
         expect(response.body.request_id).toBeTruthy();
       }
@@ -599,7 +553,7 @@ describe('Error Handling Integration Tests', () => {
 
     it('should include request ID in all error responses', async () => {
       const customRequestId = 'custom-test-request-id';
-      
+
       const response = await request(app)
         .post('/webhooks/payments')
         .set('x-request-id', customRequestId)
@@ -610,10 +564,7 @@ describe('Error Handling Integration Tests', () => {
     });
 
     it('should handle missing request ID gracefully', async () => {
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .send({ invalid: 'payload' })
-        .expect(400);
+      const response = await request(app).post('/webhooks/payments').send({ invalid: 'payload' }).expect(400);
 
       expect(response.body.request_id).toBe('unknown');
     });

@@ -27,7 +27,7 @@ export class DatabaseMigrator {
         executed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
       );
     `;
-    
+
     await db.query(sql);
     logger.info('Migrations table created or verified');
   }
@@ -51,7 +51,7 @@ export class DatabaseMigrator {
     return files.map(filename => {
       const id = filename.replace('.sql', '');
       const sql = readFileSync(join(this.migrationsPath, filename), 'utf8');
-      
+
       return { id, filename, sql };
     });
   }
@@ -60,16 +60,16 @@ export class DatabaseMigrator {
    * Execute a single migration
    */
   private async executeMigration(migration: Migration): Promise<void> {
-    await db.transaction(async (client) => {
+    await db.transaction(async client => {
       // Execute the migration SQL
       await client.query(migration.sql);
-      
+
       // Record the migration as executed
-      await client.query(
-        'INSERT INTO schema_migrations (id, filename) VALUES ($1, $2)',
-        [migration.id, migration.filename]
-      );
-      
+      await client.query('INSERT INTO schema_migrations (id, filename) VALUES ($1, $2)', [
+        migration.id,
+        migration.filename,
+      ]);
+
       logger.info('Migration executed successfully', {
         id: migration.id,
         filename: migration.filename,
@@ -83,13 +83,11 @@ export class DatabaseMigrator {
   public async migrate(): Promise<void> {
     try {
       await this.createMigrationsTable();
-      
+
       const executedMigrations = await this.getExecutedMigrations();
       const allMigrations = this.loadMigrations();
-      
-      const pendingMigrations = allMigrations.filter(
-        migration => !executedMigrations.has(migration.id)
-      );
+
+      const pendingMigrations = allMigrations.filter(migration => !executedMigrations.has(migration.id));
 
       if (pendingMigrations.length === 0) {
         logger.info('No pending migrations to execute');
@@ -123,17 +121,13 @@ export class DatabaseMigrator {
     total: number;
   }> {
     await this.createMigrationsTable();
-    
+
     const executedMigrations = await this.getExecutedMigrations();
     const allMigrations = this.loadMigrations();
-    
-    const executed = allMigrations
-      .filter(m => executedMigrations.has(m.id))
-      .map(m => m.id);
-    
-    const pending = allMigrations
-      .filter(m => !executedMigrations.has(m.id))
-      .map(m => m.id);
+
+    const executed = allMigrations.filter(m => executedMigrations.has(m.id)).map(m => m.id);
+
+    const pending = allMigrations.filter(m => !executedMigrations.has(m.id)).map(m => m.id);
 
     return {
       executed,

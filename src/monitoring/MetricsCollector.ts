@@ -63,7 +63,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
   constructor() {
     this.startTime = Date.now();
     this.lastCpuUsage = process.cpuUsage();
-    
+
     // Clean up old metrics periodically (disabled in test environment to avoid open handle warnings)
     const isTestEnv = process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID !== undefined;
     if (!isTestEnv) {
@@ -78,7 +78,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
    */
   recordRequest(metric: RequestMetric): void {
     this.requests.push(metric);
-    
+
     // Keep only recent metrics
     if (this.requests.length > this.maxMetricsCount) {
       this.requests = this.requests.slice(-this.maxMetricsCount);
@@ -89,7 +89,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
       url: metric.url,
       statusCode: metric.statusCode,
       responseTime: metric.responseTime,
-      success: metric.success
+      success: metric.success,
     });
   }
 
@@ -98,7 +98,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
    */
   recordEvent(metric: EventMetric): void {
     this.events.push(metric);
-    
+
     // Keep only recent metrics
     if (this.events.length > this.maxMetricsCount) {
       this.events = this.events.slice(-this.maxMetricsCount);
@@ -107,7 +107,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
     contextLogger.debug('Event metric recorded', {
       eventType: metric.eventType,
       processingTime: metric.processingTime,
-      success: metric.success
+      success: metric.success,
     });
   }
 
@@ -123,7 +123,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
       requests: this.calculateRequestMetrics(recentRequests, now),
       events: this.calculateEventMetrics(recentEvents),
       system: this.getSystemMetrics(),
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
   }
 
@@ -135,7 +135,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
     this.events = [];
     this.startTime = Date.now();
     this.lastCpuUsage = process.cpuUsage();
-    
+
     contextLogger.info('Metrics reset');
   }
 
@@ -149,7 +149,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
         successful: 0,
         failed: 0,
         averageResponseTime: 0,
-        requestsPerSecond: 0
+        requestsPerSecond: 0,
       };
     }
 
@@ -168,7 +168,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
       successful,
       failed,
       averageResponseTime: Math.round(averageResponseTime),
-      requestsPerSecond: Math.round(requestsPerSecond * 100) / 100 // Round to 2 decimal places
+      requestsPerSecond: Math.round(requestsPerSecond * 100) / 100, // Round to 2 decimal places
     };
   }
 
@@ -181,7 +181,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
         processed: 0,
         failed: 0,
         averageProcessingTime: 0,
-        queueDepth: 0 // This would need to be provided externally
+        queueDepth: 0, // This would need to be provided externally
       };
     }
 
@@ -194,7 +194,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
       processed: successful,
       failed,
       averageProcessingTime: Math.round(averageProcessingTime),
-      queueDepth: 0 // This would be updated by the queue service
+      queueDepth: 0, // This would be updated by the queue service
     };
   }
 
@@ -208,7 +208,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
     return {
       uptime: Date.now() - this.startTime,
       memoryUsage: process.memoryUsage(),
-      cpuUsage: currentCpuUsage
+      cpuUsage: currentCpuUsage,
     };
   }
 
@@ -226,22 +226,22 @@ export class DefaultMetricsCollector implements MetricsCollector {
   private cleanupOldMetrics(): void {
     const now = Date.now();
     const cutoff = now - this.maxMetricsAge;
-    
+
     const requestsBefore = this.requests.length;
     const eventsBefore = this.events.length;
-    
+
     this.requests = this.requests.filter(r => r.timestamp > cutoff);
     this.events = this.events.filter(e => e.timestamp > cutoff);
-    
+
     const requestsRemoved = requestsBefore - this.requests.length;
     const eventsRemoved = eventsBefore - this.events.length;
-    
+
     if (requestsRemoved > 0 || eventsRemoved > 0) {
       contextLogger.debug('Old metrics cleaned up', {
         requestsRemoved,
         eventsRemoved,
         remainingRequests: this.requests.length,
-        remainingEvents: this.events.length
+        remainingEvents: this.events.length,
       });
     }
   }

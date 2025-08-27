@@ -14,9 +14,9 @@ jest.mock('../../utils/logger', () => ({
     error: jest.fn(),
     debug: jest.fn(),
     performance: jest.fn(),
-    businessEvent: jest.fn()
+    businessEvent: jest.fn(),
   },
-  withRequestContext: jest.fn((requestId, userId, fn) => fn())
+  withRequestContext: jest.fn((requestId, userId, fn) => fn()),
 }));
 
 describe('Request Logger Middleware', () => {
@@ -34,13 +34,13 @@ describe('Request Logger Middleware', () => {
       headers: {
         'x-request-id': 'test-request-123',
         'user-agent': 'test-agent',
-        'content-length': '100'
+        'content-length': '100',
       },
       ip: '192.168.1.1',
       connection: {
-        remoteAddress: '192.168.1.1'
+        remoteAddress: '192.168.1.1',
       },
-      on: jest.fn()
+      on: jest.fn(),
     };
 
     mockResponse = {
@@ -48,7 +48,7 @@ describe('Request Logger Middleware', () => {
       json: jest.fn().mockReturnThis(),
       on: jest.fn(),
       setHeader: jest.fn(),
-      statusCode: 200
+      statusCode: 200,
     };
 
     mockNext = jest.fn();
@@ -68,7 +68,7 @@ describe('Request Logger Middleware', () => {
         url: '/test',
         userAgent: 'test-agent',
         ip: '192.168.1.1',
-        contentLength: 100
+        contentLength: 100,
       });
     });
 
@@ -83,7 +83,7 @@ describe('Request Logger Middleware', () => {
         url: '/test',
         userAgent: undefined,
         ip: '192.168.1.1',
-        contentLength: undefined
+        contentLength: undefined,
       });
     });
 
@@ -93,10 +93,11 @@ describe('Request Logger Middleware', () => {
 
       requestLogger(mockRequest as Request, mockResponse as Response, mockNext);
 
-      expect(contextLogger.info).toHaveBeenCalledWith('HTTP request received', 
+      expect(contextLogger.info).toHaveBeenCalledWith(
+        'HTTP request received',
         expect.objectContaining({
-          ip: 'unknown'
-        })
+          ip: 'unknown',
+        }),
       );
     });
 
@@ -125,14 +126,15 @@ describe('Request Logger Middleware', () => {
       jest.advanceTimersByTime(150);
       mockFinishCallback();
 
-      expect(contextLogger.info).toHaveBeenCalledWith('HTTP request completed successfully', 
+      expect(contextLogger.info).toHaveBeenCalledWith(
+        'HTTP request completed successfully',
         expect.objectContaining({
           requestId: 'test-request-123',
           method: 'POST',
           url: '/test',
           duration: 150,
-          statusCode: 200
-        })
+          statusCode: 200,
+        }),
       );
     });
 
@@ -150,11 +152,12 @@ describe('Request Logger Middleware', () => {
       jest.advanceTimersByTime(100);
       mockFinishCallback();
 
-      expect(contextLogger.warn).toHaveBeenCalledWith('HTTP request completed with client error', 
+      expect(contextLogger.warn).toHaveBeenCalledWith(
+        'HTTP request completed with client error',
         expect.objectContaining({
           statusCode: 400,
-          duration: 100
-        })
+          duration: 100,
+        }),
       );
     });
 
@@ -172,11 +175,12 @@ describe('Request Logger Middleware', () => {
       jest.advanceTimersByTime(200);
       mockFinishCallback();
 
-      expect(contextLogger.error).toHaveBeenCalledWith('HTTP request completed with server error', 
+      expect(contextLogger.error).toHaveBeenCalledWith(
+        'HTTP request completed with server error',
         expect.objectContaining({
           statusCode: 500,
-          duration: 200
-        })
+          duration: 200,
+        }),
       );
     });
 
@@ -197,7 +201,7 @@ describe('Request Logger Middleware', () => {
       expect(contextLogger.performance).toHaveBeenCalledWith('slow_request', 1500, {
         method: 'POST',
         url: '/test',
-        statusCode: 200
+        statusCode: 200,
       });
     });
 
@@ -214,10 +218,11 @@ describe('Request Logger Middleware', () => {
       jest.advanceTimersByTime(300);
       mockAbortCallback();
 
-      expect(contextLogger.warn).toHaveBeenCalledWith('HTTP request aborted', 
+      expect(contextLogger.warn).toHaveBeenCalledWith(
+        'HTTP request aborted',
         expect.objectContaining({
-          duration: 300
-        })
+          duration: 300,
+        }),
       );
     });
 
@@ -238,10 +243,11 @@ describe('Request Logger Middleware', () => {
       jest.advanceTimersByTime(100);
       mockFinishCallback();
 
-      expect(contextLogger.info).toHaveBeenCalledWith('HTTP request completed successfully', 
+      expect(contextLogger.info).toHaveBeenCalledWith(
+        'HTTP request completed successfully',
         expect.objectContaining({
-          responseSize: Buffer.byteLength(responseBody, 'utf8')
-        })
+          responseSize: Buffer.byteLength(responseBody, 'utf8'),
+        }),
       );
     });
 
@@ -263,10 +269,11 @@ describe('Request Logger Middleware', () => {
       mockFinishCallback();
 
       const expectedSize = Buffer.byteLength(JSON.stringify(responseBody), 'utf8');
-      expect(contextLogger.info).toHaveBeenCalledWith('HTTP request completed successfully', 
+      expect(contextLogger.info).toHaveBeenCalledWith(
+        'HTTP request completed successfully',
         expect.objectContaining({
-          responseSize: expectedSize
-        })
+          responseSize: expectedSize,
+        }),
       );
     });
 
@@ -283,7 +290,7 @@ describe('Request Logger Middleware', () => {
         event_id: 'event-123',
         invoice_id: 'invoice-456',
         type: 'payment_received',
-        amount_cents: 1000
+        amount_cents: 1000,
       };
     });
 
@@ -296,7 +303,7 @@ describe('Request Logger Middleware', () => {
         eventId: 'event-123',
         invoiceId: 'invoice-456',
         eventType: 'payment_received',
-        payloadSize: JSON.stringify(mockRequest.body).length
+        payloadSize: JSON.stringify(mockRequest.body).length,
       });
     });
 
@@ -313,10 +320,11 @@ describe('Request Logger Middleware', () => {
 
       webhookLogger(mockRequest as Request, mockResponse as Response, mockNext);
 
-      expect(contextLogger.businessEvent).toHaveBeenCalledWith('webhook_received', 
+      expect(contextLogger.businessEvent).toHaveBeenCalledWith(
+        'webhook_received',
         expect.objectContaining({
-          requestId: undefined
-        })
+          requestId: undefined,
+        }),
       );
     });
 
@@ -324,17 +332,18 @@ describe('Request Logger Middleware', () => {
       // Test that the middleware doesn't expose sensitive data
       const bodyWithSensitiveData = {
         ...mockRequest.body,
-        sensitive_field: 'secret-value'
+        sensitive_field: 'secret-value',
       };
       mockRequest.body = bodyWithSensitiveData;
 
       webhookLogger(mockRequest as Request, mockResponse as Response, mockNext);
 
       // The logged payload should be sanitized (in this case, just copied)
-      expect(contextLogger.businessEvent).toHaveBeenCalledWith('webhook_received', 
+      expect(contextLogger.businessEvent).toHaveBeenCalledWith(
+        'webhook_received',
         expect.objectContaining({
-          payloadSize: JSON.stringify(bodyWithSensitiveData).length
-        })
+          payloadSize: JSON.stringify(bodyWithSensitiveData).length,
+        }),
       );
     });
 

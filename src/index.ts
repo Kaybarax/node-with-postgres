@@ -17,7 +17,7 @@ async function main(): Promise<void> {
       version: appConfig.version,
       environment: appConfig.environment,
       port: appConfig.port,
-      eventType: 'application_startup'
+      eventType: 'application_startup',
     });
 
     // Initialize the application (database, services, etc.)
@@ -27,27 +27,27 @@ async function main(): Promise<void> {
     contextLogger.info('Application started successfully', {
       port: appConfig.port,
       environment: appConfig.environment,
-      eventType: 'application_ready'
+      eventType: 'application_ready',
     });
 
     // Setup graceful shutdown handlers
     const gracefulShutdown = async (signal: string) => {
       contextLogger.info(`${signal} received, shutting down gracefully`, {
         signal,
-        eventType: 'application_shutdown_start'
+        eventType: 'application_shutdown_start',
       });
 
       try {
         await shutdownApplication(server);
         contextLogger.info('Application shutdown completed', {
-          eventType: 'application_shutdown_complete'
+          eventType: 'application_shutdown_complete',
         });
         process.exit(0);
       } catch (error) {
         contextLogger.error('Error during shutdown', {
           error: (error as Error).message,
           stack: (error as Error).stack,
-          eventType: 'application_shutdown_error'
+          eventType: 'application_shutdown_error',
         });
         process.exit(1);
       }
@@ -56,23 +56,22 @@ async function main(): Promise<void> {
     // Handle graceful shutdown signals
     process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
     process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-
   } catch (error) {
     contextLogger.error('Failed to start application', {
       error: (error as Error).message,
       stack: (error as Error).stack,
-      eventType: 'application_startup_error'
+      eventType: 'application_startup_error',
     });
     process.exit(1);
   }
 }
 
 // Handle uncaught exceptions
-process.on('uncaughtException', (error) => {
+process.on('uncaughtException', error => {
   contextLogger.error('Uncaught exception - shutting down', {
     error: error.message,
     stack: error.stack,
-    eventType: 'system_error'
+    eventType: 'system_error',
   });
   process.exit(1);
 });
@@ -82,13 +81,13 @@ process.on('unhandledRejection', (reason, promise) => {
   contextLogger.error('Unhandled promise rejection - shutting down', {
     reason: String(reason),
     promise: String(promise),
-    eventType: 'system_error'
+    eventType: 'system_error',
   });
   process.exit(1);
 });
 
 // Start the application
-main().catch((error) => {
+main().catch(error => {
   console.error('Fatal error during application startup:', error);
   process.exit(1);
 });

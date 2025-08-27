@@ -18,7 +18,7 @@ describe('EventQueueService', () => {
       markCompleted: jest.fn(),
       markFailed: jest.fn(),
       getQueueStats: jest.fn(),
-      cleanupCompletedEvents: jest.fn()
+      cleanupCompletedEvents: jest.fn(),
     } as any;
 
     eventQueueService = new DefaultEventQueueService(mockEventQueueRepository);
@@ -34,7 +34,7 @@ describe('EventQueueService', () => {
       const eventType = 'payment_webhook';
       const payload = { invoice_id: 'invoice-123', amount: 1000 };
       const expectedEventId = 'event-123';
-      
+
       mockEventQueueRepository.enqueue.mockResolvedValue(expectedEventId);
 
       // Execute
@@ -50,12 +50,11 @@ describe('EventQueueService', () => {
       const eventType = 'payment_webhook';
       const payload = { invoice_id: 'invoice-123' };
       const error = new DatabaseError('Database connection failed', {});
-      
+
       mockEventQueueRepository.enqueue.mockRejectedValue(error);
 
       // Execute and verify
-      await expect(eventQueueService.enqueue(eventType, payload))
-        .rejects.toThrow(DatabaseError);
+      await expect(eventQueueService.enqueue(eventType, payload)).rejects.toThrow(DatabaseError);
     });
   });
 
@@ -70,9 +69,9 @@ describe('EventQueueService', () => {
         attempts: 0,
         max_attempts: 3,
         created_at: new Date(),
-        updated_at: new Date()
+        updated_at: new Date(),
       };
-      
+
       mockEventQueueRepository.dequeue.mockResolvedValue(mockEvent);
 
       // Execute
@@ -101,8 +100,7 @@ describe('EventQueueService', () => {
       mockEventQueueRepository.dequeue.mockRejectedValue(error);
 
       // Execute and verify
-      await expect(eventQueueService.dequeue())
-        .rejects.toThrow(DatabaseError);
+      await expect(eventQueueService.dequeue()).rejects.toThrow(DatabaseError);
     });
   });
 
@@ -126,8 +124,7 @@ describe('EventQueueService', () => {
       mockEventQueueRepository.markCompleted.mockRejectedValue(error);
 
       // Execute and verify
-      await expect(eventQueueService.markCompleted(eventId))
-        .rejects.toThrow(DatabaseError);
+      await expect(eventQueueService.markCompleted(eventId)).rejects.toThrow(DatabaseError);
     });
   });
 
@@ -153,8 +150,7 @@ describe('EventQueueService', () => {
       mockEventQueueRepository.markFailed.mockRejectedValue(error);
 
       // Execute and verify
-      await expect(eventQueueService.markFailed(eventId, errorMessage))
-        .rejects.toThrow(DatabaseError);
+      await expect(eventQueueService.markFailed(eventId, errorMessage)).rejects.toThrow(DatabaseError);
     });
   });
 
@@ -180,10 +176,11 @@ describe('EventQueueService', () => {
       // Setup mocks
       const eventId = 'event-123';
       const expectedResult = 'success';
-      const processor = jest.fn()
+      const processor = jest
+        .fn()
         .mockRejectedValueOnce(new Error('First attempt failed'))
         .mockResolvedValueOnce(expectedResult);
-      
+
       mockEventQueueRepository.markFailed.mockResolvedValue();
       mockEventQueueRepository.markCompleted.mockResolvedValue();
 
@@ -211,7 +208,7 @@ describe('EventQueueService', () => {
       const eventId = 'event-123';
       const maxRetries = 2;
       const processor = jest.fn().mockRejectedValue(new Error('Always fails'));
-      
+
       mockEventQueueRepository.markFailed.mockResolvedValue();
 
       // Mock setTimeout to avoid actual delays in tests
@@ -221,8 +218,7 @@ describe('EventQueueService', () => {
       });
 
       // Execute and verify
-      await expect(eventQueueService.processWithRetry(eventId, processor, maxRetries))
-        .rejects.toThrow(DatabaseError);
+      await expect(eventQueueService.processWithRetry(eventId, processor, maxRetries)).rejects.toThrow(DatabaseError);
 
       expect(processor).toHaveBeenCalledTimes(maxRetries);
       expect(mockEventQueueRepository.markFailed).toHaveBeenCalledTimes(maxRetries);
@@ -236,7 +232,7 @@ describe('EventQueueService', () => {
       // Setup mocks
       const eventId = 'event-123';
       const processor = jest.fn().mockRejectedValue(new Error('Always fails'));
-      
+
       mockEventQueueRepository.markFailed.mockResolvedValue();
 
       // Mock setTimeout to avoid actual delays in tests
@@ -246,8 +242,7 @@ describe('EventQueueService', () => {
       });
 
       // Execute and verify
-      await expect(eventQueueService.processWithRetry(eventId, processor))
-        .rejects.toThrow(DatabaseError);
+      await expect(eventQueueService.processWithRetry(eventId, processor)).rejects.toThrow(DatabaseError);
 
       expect(processor).toHaveBeenCalledTimes(3); // Default max retries
       expect(mockEventQueueRepository.markFailed).toHaveBeenCalledTimes(3);
@@ -264,9 +259,9 @@ describe('EventQueueService', () => {
         pending: 5,
         processing: 2,
         failed: 1,
-        completed: 10
+        completed: 10,
       };
-      
+
       (mockEventQueueRepository as any).getQueueStats.mockResolvedValue(expectedStats);
 
       // Execute
@@ -282,8 +277,7 @@ describe('EventQueueService', () => {
       delete (mockEventQueueRepository as any).getQueueStats;
 
       // Execute and verify
-      await expect(eventQueueService.getQueueStats())
-        .rejects.toThrow(DatabaseError);
+      await expect(eventQueueService.getQueueStats()).rejects.toThrow(DatabaseError);
     });
   });
 
@@ -292,7 +286,7 @@ describe('EventQueueService', () => {
       // Setup mocks
       const olderThanDays = 7;
       const expectedDeletedCount = 15;
-      
+
       (mockEventQueueRepository as any).cleanupCompletedEvents.mockResolvedValue(expectedDeletedCount);
 
       // Execute
@@ -306,7 +300,7 @@ describe('EventQueueService', () => {
     it('should use default days when not specified', async () => {
       // Setup mocks
       const expectedDeletedCount = 10;
-      
+
       (mockEventQueueRepository as any).cleanupCompletedEvents.mockResolvedValue(expectedDeletedCount);
 
       // Execute
@@ -322,8 +316,7 @@ describe('EventQueueService', () => {
       delete (mockEventQueueRepository as any).cleanupCompletedEvents;
 
       // Execute and verify
-      await expect(eventQueueService.cleanupCompletedEvents())
-        .rejects.toThrow(DatabaseError);
+      await expect(eventQueueService.cleanupCompletedEvents()).rejects.toThrow(DatabaseError);
     });
   });
 });

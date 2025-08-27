@@ -13,7 +13,7 @@ jest.mock('../utils/logger', () => ({
     info: jest.fn(),
     warn: jest.fn(),
     error: jest.fn(),
-    debug: jest.fn()
+    debug: jest.fn(),
   },
   contextLogger: {
     info: jest.fn(),
@@ -23,9 +23,9 @@ jest.mock('../utils/logger', () => ({
     audit: jest.fn(),
     businessEvent: jest.fn(),
     performance: jest.fn(),
-    security: jest.fn()
+    security: jest.fn(),
   },
-  withRequestContext: (_requestId: string, _userId: string | undefined, fn: any) => fn()
+  withRequestContext: (_requestId: string, _userId: string | undefined, fn: any) => fn(),
 }));
 
 // Mock metrics collector to avoid real interval timers keeping Jest open
@@ -37,10 +37,10 @@ jest.mock('../monitoring/MetricsCollector', () => ({
       requests: { total: 0, successful: 0, failed: 0, averageResponseTime: 0, requestsPerSecond: 0 },
       events: { processed: 0, failed: 0, averageProcessingTime: 0, queueDepth: 0 },
       system: { uptime: 0, memoryUsage: process.memoryUsage(), cpuUsage: process.cpuUsage() },
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     }),
-    resetMetrics: jest.fn()
-  }
+    resetMetrics: jest.fn(),
+  },
 }));
 
 // Mock the database connection
@@ -58,8 +58,8 @@ jest.mock('../database/connection', () => ({
     transaction: jest.fn(async (fn: any) => {
       const client = { query: jest.fn().mockResolvedValue({ rows: [{ id: 'test-id' }], rowCount: 1 }) };
       return fn(client);
-    })
-  }
+    }),
+  },
 }));
 
 describe('Express Application', () => {
@@ -72,23 +72,21 @@ describe('Express Application', () => {
 
   describe('Health Check', () => {
     it('should return health status', async () => {
-      const response = await request(app)
-        .get('/health')
-        .expect(200);
+      const response = await request(app).get('/health').expect(200);
 
       // The health endpoint returns a detailed object; assert key properties
-      expect(response.body).toEqual(expect.objectContaining({
-        status: 'healthy',
-        timestamp: expect.any(String),
-        version: '1.0.0'
-      }));
+      expect(response.body).toEqual(
+        expect.objectContaining({
+          status: 'healthy',
+          timestamp: expect.any(String),
+          version: '1.0.0',
+        }),
+      );
       expect(response.body.checks).toBeDefined();
     });
 
     it('should include request ID in response headers', async () => {
-      const response = await request(app)
-        .get('/health')
-        .expect(200);
+      const response = await request(app).get('/health').expect(200);
 
       expect(response.headers['x-request-id']).toBeDefined();
     });
@@ -110,7 +108,7 @@ describe('Express Application', () => {
         event_id: '',
         type: 'invalid_type',
         invoice_id: 'invalid-uuid',
-        amount_cents: -100
+        amount_cents: -100,
       };
 
       const response = await request(app)
@@ -125,7 +123,7 @@ describe('Express Application', () => {
 
     it('should handle missing required fields', async () => {
       const incompleteData = {
-        event_id: 'evt_123'
+        event_id: 'evt_123',
         // Missing other required fields
       };
 
@@ -141,15 +139,12 @@ describe('Express Application', () => {
     it('should accept POST requests to webhook endpoint', async () => {
       // This test just verifies the route exists and accepts requests
       // The actual business logic is tested in the controller tests
-      const response = await request(app)
-        .post('/webhooks/payments')
-        .set('Content-Type', 'application/json')
-        .send({
-          event_id: 'evt_123',
-          type: 'payment_received',
-          invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-          amount_cents: 1000
-        });
+      const response = await request(app).post('/webhooks/payments').set('Content-Type', 'application/json').send({
+        event_id: 'evt_123',
+        type: 'payment_received',
+        invoice_id: '550e8400-e29b-41d4-a716-446655440000',
+        amount_cents: 1000,
+      });
 
       // We expect either success or a business logic error, not a routing error
       expect([202, 404, 500]).toContain(response.status);
@@ -158,35 +153,26 @@ describe('Express Application', () => {
 
   describe('Error Handling', () => {
     it('should return 404 for unknown routes', async () => {
-      const response = await request(app)
-        .get('/unknown-route')
-        .expect(404);
+      const response = await request(app).get('/unknown-route').expect(404);
 
       expect(response.body.error.code).toBe('NOT_FOUND');
       expect(response.body.error.message).toContain('Route GET /unknown-route not found');
     });
 
     it('should handle POST requests to unknown routes', async () => {
-      const response = await request(app)
-        .post('/unknown-route')
-        .expect(404);
+      const response = await request(app).post('/unknown-route').expect(404);
 
       expect(response.body.error.code).toBe('NOT_FOUND');
     });
 
     it('should include request ID in error responses', async () => {
-      const response = await request(app)
-        .get('/unknown-route')
-        .set('x-request-id', 'test-request-123')
-        .expect(404);
+      const response = await request(app).get('/unknown-route').set('x-request-id', 'test-request-123').expect(404);
 
       expect(response.body.request_id).toBe('test-request-123');
     });
 
     it('should return "unknown" request ID placeholder in error responses when none provided', async () => {
-      const response = await request(app)
-        .get('/unknown-route')
-        .expect(404);
+      const response = await request(app).get('/unknown-route').expect(404);
 
       expect(response.body.request_id).toBeDefined();
       // Generated IDs are masked as 'unknown' in error payloads for privacy / consistency
@@ -196,20 +182,15 @@ describe('Express Application', () => {
 
   describe('Middleware', () => {
     it('should add request ID to response headers', async () => {
-      const response = await request(app)
-        .get('/health')
-        .expect(200);
+      const response = await request(app).get('/health').expect(200);
 
       expect(response.headers['x-request-id']).toBeDefined();
     });
 
     it('should preserve custom request ID', async () => {
       const customRequestId = 'custom-request-123';
-      
-      const response = await request(app)
-        .get('/health')
-        .set('x-request-id', customRequestId)
-        .expect(200);
+
+      const response = await request(app).get('/health').set('x-request-id', customRequestId).expect(200);
 
       expect(response.headers['x-request-id']).toBe(customRequestId);
     });
@@ -220,7 +201,7 @@ describe('Express Application', () => {
         type: 'payment_received',
         invoice_id: '550e8400-e29b-41d4-a716-446655440000',
         amount_cents: 1000,
-        large_field: 'x'.repeat(1000) // 1KB of data
+        large_field: 'x'.repeat(1000), // 1KB of data
       };
 
       const response = await request(app)

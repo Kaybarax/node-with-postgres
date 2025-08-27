@@ -15,7 +15,7 @@ export interface PaymentService {
 export class DefaultPaymentService implements PaymentService {
   constructor(
     private paymentEventRepository: PaymentEventRepository,
-    private invoiceRepository: InvoiceRepository
+    private invoiceRepository: InvoiceRepository,
   ) {}
 
   /**
@@ -24,22 +24,22 @@ export class DefaultPaymentService implements PaymentService {
    */
   async processPaymentEvent(event: PaymentWebhookRequest): Promise<void> {
     const client = await db.getClient();
-    
+
     try {
       await client.query('BEGIN');
-      
+
       logger.info('Processing payment event', {
         eventId: event.event_id,
         invoiceId: event.invoice_id,
         type: event.type,
-        amount: event.amount_cents
+        amount: event.amount_cents,
       });
 
       // Verify invoice exists
       const invoice = await this.invoiceRepository.findById(event.invoice_id);
       if (!invoice) {
         throw new NotFoundError(`Invoice not found: ${event.invoice_id}`, {
-          invoiceId: event.invoice_id
+          invoiceId: event.invoice_id,
         });
       }
 
@@ -48,44 +48,43 @@ export class DefaultPaymentService implements PaymentService {
         event_id: event.event_id,
         type: event.type,
         invoice_id: event.invoice_id,
-        amount_cents: event.amount_cents
+        amount_cents: event.amount_cents,
       };
 
       // Use transaction-aware repository methods
       const paymentEvent = await this.paymentEventRepository.createInTransaction(client, paymentEventData);
-      
+
       // Calculate new invoice status based on total payments
       const newStatus = await this.calculateInvoiceStatusInTransaction(client, event.invoice_id, invoice.amount_cents);
-      
+
       // Update invoice status if it has changed
       if (newStatus !== invoice.status) {
         await this.invoiceRepository.updateStatusInTransaction(client, event.invoice_id, newStatus);
-        
+
         logger.info('Invoice status updated', {
           invoiceId: event.invoice_id,
           previousStatus: invoice.status,
           newStatus,
-          eventId: event.event_id
+          eventId: event.event_id,
         });
       }
 
       await client.query('COMMIT');
-      
+
       logger.info('Payment event processed successfully', {
         eventId: event.event_id,
         invoiceId: event.invoice_id,
-        finalStatus: newStatus
+        finalStatus: newStatus,
       });
-      
     } catch (error) {
       await client.query('ROLLBACK');
-      
+
       logger.error('Failed to process payment event', {
         eventId: event.event_id,
         invoiceId: event.invoice_id,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
-      
+
       throw error;
     } finally {
       client.release();
@@ -102,18 +101,18 @@ export class DefaultPaymentService implements PaymentService {
       const invoice = await this.invoiceRepository.findById(invoiceId);
       if (!invoice) {
         throw new NotFoundError(`Invoice not found: ${invoiceId}`, {
-          invoiceId
+          invoiceId,
         });
       }
 
       // Calculate total payments (received - refunded)
       const totalPayments = await this.paymentEventRepository.sumAmountsByInvoiceId(invoiceId);
-      
+
       return this.determineStatusFromPayments(totalPayments, invoice.amount_cents);
     } catch (error) {
       logger.error('Failed to calculate invoice status', {
         invoiceId,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw error;
     }
@@ -123,19 +122,19 @@ export class DefaultPaymentService implements PaymentService {
    * Calculate invoice status within a transaction
    */
   private async calculateInvoiceStatusInTransaction(
-    client: PoolClient, 
-    invoiceId: string, 
-    invoiceAmount: number
+    client: PoolClient,
+    invoiceId: string,
+    invoiceAmount: number,
   ): Promise<InvoiceStatus> {
     try {
       // Calculate total payments within transaction
       const totalPayments = await this.paymentEventRepository.sumAmountsByInvoiceIdInTransaction(client, invoiceId);
-      
+
       return this.determineStatusFromPayments(totalPayments, invoiceAmount);
     } catch (error) {
       logger.error('Failed to calculate invoice status in transaction', {
         invoiceId,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw error;
     }

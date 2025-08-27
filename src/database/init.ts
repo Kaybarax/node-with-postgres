@@ -25,7 +25,7 @@ export function getDatabaseConfig(): DatabaseConfig {
 export async function initializeDatabase(): Promise<void> {
   try {
     const config = getDatabaseConfig();
-    
+
     logger.info('Initializing database connection', {
       host: config.host,
       port: config.port,
@@ -64,7 +64,7 @@ export async function checkDatabaseHealth(): Promise<{
   try {
     const result = await db.query('SELECT 1 as health_check');
     const poolStats = db.getPoolStats();
-    
+
     return {
       status: 'healthy',
       details: {

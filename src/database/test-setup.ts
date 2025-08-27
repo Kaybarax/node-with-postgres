@@ -75,10 +75,10 @@ export async function teardownTestDatabase(): Promise<void> {
     await db.query('TRUNCATE TABLE payment_events CASCADE');
     await db.query('TRUNCATE TABLE event_queue CASCADE');
     await db.query('TRUNCATE TABLE invoices CASCADE');
-    
+
     // Close connection
     await db.close();
-    
+
     logger.info('Test database teardown completed');
   } catch (error) {
     logger.error('Test database teardown failed', { error: (error as Error).message });
@@ -99,7 +99,7 @@ export async function createTestFixtures(): Promise<{
     VALUES (10000, 'sent')
     RETURNING id
   `);
-  
+
   const invoiceId = invoiceResult.rows[0].id;
   const eventId = `test-event-${Date.now()}`;
 

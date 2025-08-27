@@ -12,14 +12,14 @@ jest.mock('../../utils/logger', () => ({
   contextLogger: {
     debug: jest.fn(),
     info: jest.fn(),
-    error: jest.fn()
-  }
+    error: jest.fn(),
+  },
 }));
 
 jest.mock('../../database/connection', () => ({
   db: {
-    query: jest.fn()
-  }
+    query: jest.fn(),
+  },
 }));
 jest.mock('../../services/EventQueueService');
 
@@ -30,11 +30,11 @@ describe('HealthChecker', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    
+
     mockEventQueueService = {
-      getQueueStats: jest.fn()
+      getQueueStats: jest.fn(),
     } as any;
-    
+
     healthChecker = new DefaultHealthChecker();
     // Replace the internal service with our mock
     (healthChecker as any).eventQueueService = mockEventQueueService;
@@ -44,7 +44,7 @@ describe('HealthChecker', () => {
     it('should return healthy status when all checks pass', async () => {
       // Mock successful database check
       (db.query as jest.Mock).mockResolvedValue({
-        rows: [{ health_check: 1 }]
+        rows: [{ health_check: 1 }],
       });
 
       // Mock successful queue check
@@ -52,7 +52,7 @@ describe('HealthChecker', () => {
         pending: 5,
         processing: 2,
         completed: 90,
-        failed: 3
+        failed: 3,
       });
 
       const result = await healthChecker.checkHealth();
@@ -61,8 +61,8 @@ describe('HealthChecker', () => {
       expect(result.checks.database?.status).toBe('healthy');
       expect(result.checks.eventQueue?.status).toBe('healthy');
       expect(result.checks.memory?.status).toBe('healthy');
-  // Uptime can be 0ms if the health check runs immediately after instantiation
-  expect(result.uptime).toBeGreaterThanOrEqual(0);
+      // Uptime can be 0ms if the health check runs immediately after instantiation
+      expect(result.uptime).toBeGreaterThanOrEqual(0);
       expect(result.version).toBe('1.0.0');
     });
 
@@ -75,7 +75,7 @@ describe('HealthChecker', () => {
         pending: 5,
         processing: 2,
         completed: 90,
-        failed: 3
+        failed: 3,
       });
 
       const result = await healthChecker.checkHealth();
@@ -88,7 +88,7 @@ describe('HealthChecker', () => {
     it('should return degraded status when queue has high failure rate', async () => {
       // Mock successful database check
       (db.query as jest.Mock).mockResolvedValue({
-        rows: [{ health_check: 1 }]
+        rows: [{ health_check: 1 }],
       });
 
       // Mock queue with high failure rate
@@ -96,7 +96,7 @@ describe('HealthChecker', () => {
         pending: 5,
         processing: 2,
         completed: 70,
-        failed: 25 // 25% failure rate
+        failed: 25, // 25% failure rate
       });
 
       const result = await healthChecker.checkHealth();
@@ -110,7 +110,7 @@ describe('HealthChecker', () => {
   describe('checkDatabase', () => {
     it('should return healthy when database query succeeds', async () => {
       (db.query as jest.Mock).mockResolvedValue({
-        rows: [{ health_check: 1 }]
+        rows: [{ health_check: 1 }],
       });
 
       // Advance time to ensure responseTime > 0
@@ -138,7 +138,7 @@ describe('HealthChecker', () => {
 
     it('should return unhealthy when query returns unexpected result', async () => {
       (db.query as jest.Mock).mockResolvedValue({
-        rows: []
+        rows: [],
       });
 
       const result = await healthChecker.checkDatabase();
@@ -154,7 +154,7 @@ describe('HealthChecker', () => {
         pending: 5,
         processing: 2,
         completed: 90,
-        failed: 3
+        failed: 3,
       });
 
       const result = await healthChecker.checkEventQueue();
@@ -166,7 +166,7 @@ describe('HealthChecker', () => {
         processing: 2,
         completed: 90,
         failed: 3,
-        failureRate: '3.0%'
+        failureRate: '3.0%',
       });
     });
 
@@ -175,7 +175,7 @@ describe('HealthChecker', () => {
         pending: 5,
         processing: 2,
         completed: 70,
-        failed: 25
+        failed: 25,
       });
 
       const result = await healthChecker.checkEventQueue();
@@ -203,7 +203,7 @@ describe('HealthChecker', () => {
         heapTotal: 80 * 1024 * 1024, // 80MB
         heapUsed: 60 * 1024 * 1024, // 60MB
         external: 10 * 1024 * 1024, // 10MB
-        arrayBuffers: 5 * 1024 * 1024 // 5MB
+        arrayBuffers: 5 * 1024 * 1024, // 5MB
       });
 
       const result = (healthChecker as any).checkMemoryUsage();
@@ -222,7 +222,7 @@ describe('HealthChecker', () => {
         heapTotal: 550 * 1024 * 1024, // 550MB
         heapUsed: 520 * 1024 * 1024, // 520MB (over 500MB threshold)
         external: 20 * 1024 * 1024, // 20MB
-        arrayBuffers: 10 * 1024 * 1024 // 10MB
+        arrayBuffers: 10 * 1024 * 1024, // 10MB
       });
 
       const result = (healthChecker as any).checkMemoryUsage();

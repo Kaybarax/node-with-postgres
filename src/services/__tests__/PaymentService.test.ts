@@ -23,27 +23,24 @@ describe('PaymentService', () => {
       findByInvoiceId: jest.fn(),
       sumAmountsByInvoiceId: jest.fn(),
       createInTransaction: jest.fn(),
-      sumAmountsByInvoiceIdInTransaction: jest.fn()
+      sumAmountsByInvoiceIdInTransaction: jest.fn(),
     } as any;
 
     mockInvoiceRepository = {
       findById: jest.fn(),
       updateStatus: jest.fn(),
-      updateStatusInTransaction: jest.fn()
+      updateStatusInTransaction: jest.fn(),
     } as any;
 
     // Create mock database client
     mockClient = {
       query: jest.fn(),
-      release: jest.fn()
+      release: jest.fn(),
     };
 
     (db.getClient as jest.Mock).mockResolvedValue(mockClient);
 
-    paymentService = new DefaultPaymentService(
-      mockPaymentEventRepository,
-      mockInvoiceRepository
-    );
+    paymentService = new DefaultPaymentService(mockPaymentEventRepository, mockInvoiceRepository);
   });
 
   afterEach(() => {
@@ -56,14 +53,14 @@ describe('PaymentService', () => {
       amount_cents: 10000,
       status: 'sent',
       created_at: new Date(),
-      updated_at: new Date()
+      updated_at: new Date(),
     };
 
     const mockPaymentEvent: PaymentWebhookRequest = {
       event_id: 'event-123',
       type: 'payment_received',
       invoice_id: 'invoice-123',
-      amount_cents: 5000
+      amount_cents: 5000,
     };
 
     it('should process payment event and update invoice status to partially_paid', async () => {
@@ -76,7 +73,7 @@ describe('PaymentService', () => {
         invoice_id: 'invoice-123',
         amount_cents: 5000,
         processed_at: new Date(),
-        created_at: new Date()
+        created_at: new Date(),
       });
       mockPaymentEventRepository.sumAmountsByInvoiceIdInTransaction.mockResolvedValue(5000);
       mockClient.query.mockResolvedValue({});
@@ -93,25 +90,22 @@ describe('PaymentService', () => {
       expect(mockInvoiceRepository.findById).toHaveBeenCalledWith('invoice-123');
 
       // Verify payment event creation
-      expect(mockPaymentEventRepository.createInTransaction).toHaveBeenCalledWith(
-        mockClient,
-        {
-          event_id: 'event-123',
-          type: 'payment_received',
-          invoice_id: 'invoice-123',
-          amount_cents: 5000
-        }
-      );
+      expect(mockPaymentEventRepository.createInTransaction).toHaveBeenCalledWith(mockClient, {
+        event_id: 'event-123',
+        type: 'payment_received',
+        invoice_id: 'invoice-123',
+        amount_cents: 5000,
+      });
 
       // Verify status calculation and update
       expect(mockPaymentEventRepository.sumAmountsByInvoiceIdInTransaction).toHaveBeenCalledWith(
         mockClient,
-        'invoice-123'
+        'invoice-123',
       );
       expect(mockInvoiceRepository.updateStatusInTransaction).toHaveBeenCalledWith(
         mockClient,
         'invoice-123',
-        'partially_paid'
+        'partially_paid',
       );
     });
 
@@ -125,25 +119,21 @@ describe('PaymentService', () => {
         invoice_id: 'invoice-123',
         amount_cents: 10000,
         processed_at: new Date(),
-        created_at: new Date()
+        created_at: new Date(),
       });
       mockPaymentEventRepository.sumAmountsByInvoiceIdInTransaction.mockResolvedValue(10000);
       mockClient.query.mockResolvedValue({});
 
       const fullPaymentEvent: PaymentWebhookRequest = {
         ...mockPaymentEvent,
-        amount_cents: 10000
+        amount_cents: 10000,
       };
 
       // Execute
       await paymentService.processPaymentEvent(fullPaymentEvent);
 
       // Verify status update to paid
-      expect(mockInvoiceRepository.updateStatusInTransaction).toHaveBeenCalledWith(
-        mockClient,
-        'invoice-123',
-        'paid'
-      );
+      expect(mockInvoiceRepository.updateStatusInTransaction).toHaveBeenCalledWith(mockClient, 'invoice-123', 'paid');
     });
 
     it('should not update status if it remains the same', async () => {
@@ -157,7 +147,7 @@ describe('PaymentService', () => {
         invoice_id: 'invoice-123',
         amount_cents: 1000,
         processed_at: new Date(),
-        created_at: new Date()
+        created_at: new Date(),
       });
       mockPaymentEventRepository.sumAmountsByInvoiceIdInTransaction.mockResolvedValue(11000);
       mockClient.query.mockResolvedValue({});
@@ -175,8 +165,7 @@ describe('PaymentService', () => {
       mockClient.query.mockResolvedValue({});
 
       // Execute and verify
-      await expect(paymentService.processPaymentEvent(mockPaymentEvent))
-        .rejects.toThrow(NotFoundError);
+      await expect(paymentService.processPaymentEvent(mockPaymentEvent)).rejects.toThrow(NotFoundError);
 
       // Verify rollback was called
       expect(mockClient.query).toHaveBeenCalledWith('BEGIN');
@@ -191,8 +180,7 @@ describe('PaymentService', () => {
       mockClient.query.mockResolvedValue({});
 
       // Execute and verify
-      await expect(paymentService.processPaymentEvent(mockPaymentEvent))
-        .rejects.toThrow('Database error');
+      await expect(paymentService.processPaymentEvent(mockPaymentEvent)).rejects.toThrow('Database error');
 
       // Verify rollback was called
       expect(mockClient.query).toHaveBeenCalledWith('BEGIN');
@@ -207,7 +195,7 @@ describe('PaymentService', () => {
       amount_cents: 10000,
       status: 'sent',
       created_at: new Date(),
-      updated_at: new Date()
+      updated_at: new Date(),
     };
 
     it('should return "sent" for zero payments', async () => {
@@ -260,8 +248,7 @@ describe('PaymentService', () => {
     it('should throw NotFoundError for non-existent invoice', async () => {
       mockInvoiceRepository.findById.mockResolvedValue(null);
 
-      await expect(paymentService.calculateInvoiceStatus('invoice-123'))
-        .rejects.toThrow(NotFoundError);
+      await expect(paymentService.calculateInvoiceStatus('invoice-123')).rejects.toThrow(NotFoundError);
     });
   });
 });

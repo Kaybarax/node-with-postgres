@@ -36,13 +36,15 @@ const ConfigSchema = z.object({
   }),
 
   // Test database configuration (optional, used only in test environment)
-  testDatabase: z.object({
-    host: z.string().default('localhost'),
-    port: z.number().int().positive().default(5432),
-    name: z.string().min(1),
-    user: z.string().min(1),
-    password: z.string().min(1),
-  }).optional(),
+  testDatabase: z
+    .object({
+      host: z.string().default('localhost'),
+      port: z.number().int().positive().default(5432),
+      name: z.string().min(1),
+      user: z.string().min(1),
+      password: z.string().min(1),
+    })
+    .optional(),
 
   // Logging configuration
   logging: z.object({
@@ -89,13 +91,16 @@ function loadConfig(): Config {
       idleTimeout: parseInt(process.env.DB_IDLE_TIMEOUT || '30000', 10),
       connectionTimeout: parseInt(process.env.DB_CONNECTION_TIMEOUT || '2000', 10),
     },
-    testDatabase: process.env.NODE_ENV === 'test' ? {
-      host: process.env.TEST_DB_HOST || 'localhost',
-      port: parseInt(process.env.TEST_DB_PORT || '5432', 10),
-      name: process.env.TEST_DB_NAME || '',
-      user: process.env.TEST_DB_USER || '',
-      password: process.env.TEST_DB_PASSWORD || '',
-    } : undefined,
+    testDatabase:
+      process.env.NODE_ENV === 'test'
+        ? {
+            host: process.env.TEST_DB_HOST || 'localhost',
+            port: parseInt(process.env.TEST_DB_PORT || '5432', 10),
+            name: process.env.TEST_DB_NAME || '',
+            user: process.env.TEST_DB_USER || '',
+            password: process.env.TEST_DB_PASSWORD || '',
+          }
+        : undefined,
     logging: {
       level: process.env.LOG_LEVEL || 'info',
       format: process.env.LOG_FORMAT || 'json',

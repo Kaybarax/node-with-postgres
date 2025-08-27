@@ -3,11 +3,11 @@
  */
 
 export { DefaultHealthChecker, HealthChecker, HealthStatus } from './HealthChecker';
-export { 
-  DefaultMetricsCollector, 
-  MetricsCollector, 
-  Metrics, 
-  RequestMetric, 
+export {
+  DefaultMetricsCollector,
+  MetricsCollector,
+  Metrics,
+  RequestMetric,
   EventMetric,
-  metricsCollector 
+  metricsCollector,
 } from './MetricsCollector';

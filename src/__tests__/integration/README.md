@@ -5,51 +5,52 @@ This directory contains comprehensive integration tests for the payment webhook 
 ## Test Files
 
 ### 1. webhook-flow.test.ts
+
 **Requirements Covered:** 1.1, 1.2, 1.3, 1.4, 2.1, 2.2, 2.3, 2.4, 2.5
 
 **Test Categories:**
+
 - **Complete Webhook Processing Flow**
   - End-to-end webhook processing
   - Payment event recording and invoice status updates
-  
 - **Idempotency Behavior**
   - Duplicate event handling
   - Database unique constraint enforcement
-  
 - **Status Transition Scenarios**
   - Status remains "sent" when no payments
   - Status becomes "partially_paid" for partial payments
   - Status becomes "paid" for full/over payments
   - Multiple payment handling
   - Refund processing
-  
 - **Transaction Integrity**
   - Atomic operations within database transactions
 
 ### 2. async-processing.test.ts
+
 **Requirements Covered:** 4.1, 4.2, 4.3, 4.4, 4.5
 
 **Test Categories:**
+
 - **Event Queue Processing**
   - Single worker event processing
   - Multiple worker concurrent processing
   - Database-level locking for concurrent access
-  
 - **Retry Logic and Failure Handling**
   - Exponential backoff retry mechanism
   - Permanent failure after max attempts
   - Database error handling during processing
   - Retry delay calculation verification
-  
 - **Concurrent Processing Scenarios**
   - High-volume event processing
   - Worker statistics monitoring
   - Graceful worker shutdown
 
 ### 3. error-handling.test.ts
+
 **Requirements Covered:** 3.1, 3.2, 3.3, 3.4
 
 **Test Categories:**
+
 - **Validation Error Scenarios**
   - Invalid event type validation
   - Non-positive amount validation
@@ -59,25 +60,21 @@ This directory contains comprehensive integration tests for the payment webhook 
   - Invalid UUID format validation
   - Empty/whitespace event_id validation
   - Multiple validation errors
-  
 - **Not Found Error Scenarios**
   - Non-existent invoice_id handling
   - Unknown route handling
   - Wrong HTTP method handling
-  
 - **Database Error Scenarios**
   - Database connection error handling
   - Database constraint violation handling
   - Transaction rollback scenarios
   - Database timeout scenarios
-  
 - **Network Failure Scenarios**
   - Large request payload handling
   - Missing request ID header handling
   - Concurrent request handling
   - Malformed header handling
   - Empty/null request body handling
-  
 - **Error Response Format Consistency**
   - Consistent error response structure
   - Request ID inclusion in error responses
@@ -86,22 +83,26 @@ This directory contains comprehensive integration tests for the payment webhook 
 ## Test Features
 
 ### Database Setup
+
 - Automatic test database initialization
 - Clean state between tests
 - Transaction rollback for isolation
 - Test fixture creation utilities
 
 ### Mocking and Stubbing
+
 - Event processor mocking for failure scenarios
 - Database connection simulation
 - Worker behavior simulation
 
 ### Concurrency Testing
+
 - Multiple worker simulation
 - Database locking verification
 - Race condition testing
 
 ### Performance Testing
+
 - High-volume event processing
 - Concurrent request handling
 - Worker statistics monitoring
@@ -128,6 +129,7 @@ npm test -- --coverage --testPathPatterns="integration"
 ## Test Database Configuration
 
 The tests use a separate test database configured via environment variables:
+
 - `TEST_DB_HOST` (default: localhost)
 - `TEST_DB_PORT` (default: 5432)
 - `TEST_DB_NAME` (default: payment_webhook_system_test)
@@ -137,6 +139,7 @@ The tests use a separate test database configured via environment variables:
 ## Coverage
 
 The integration tests provide comprehensive coverage of:
+
 - All webhook endpoint scenarios
 - All validation error cases
 - All database error conditions

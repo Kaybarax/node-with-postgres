@@ -25,7 +25,12 @@ export interface HealthStatus {
 export interface HealthChecker {
   checkHealth(): Promise<HealthStatus>;
   checkDatabase(): Promise<{ status: 'healthy' | 'unhealthy'; message?: string; responseTime: number }>;
-  checkEventQueue(): Promise<{ status: 'healthy' | 'unhealthy'; message?: string; responseTime: number; details?: any }>;
+  checkEventQueue(): Promise<{
+    status: 'healthy' | 'unhealthy';
+    message?: string;
+    responseTime: number;
+    details?: any;
+  }>;
 }
 
 export class DefaultHealthChecker implements HealthChecker {
@@ -43,11 +48,11 @@ export class DefaultHealthChecker implements HealthChecker {
    */
   async checkHealth(): Promise<HealthStatus> {
     const startTime = Date.now();
-    
+
     contextLogger.debug('Starting health check');
 
     const checks: HealthStatus['checks'] = {};
-    
+
     // Check database health
     try {
       checks.database = await this.checkDatabase();
@@ -55,7 +60,7 @@ export class DefaultHealthChecker implements HealthChecker {
       checks.database = {
         status: 'unhealthy',
         message: `Database check failed: ${(error as Error).message}`,
-        responseTime: Date.now() - startTime
+        responseTime: Date.now() - startTime,
       };
     }
 
@@ -66,7 +71,7 @@ export class DefaultHealthChecker implements HealthChecker {
       checks.eventQueue = {
         status: 'unhealthy',
         message: `Event queue check failed: ${(error as Error).message}`,
-        responseTime: Date.now() - startTime
+        responseTime: Date.now() - startTime,
       };
     }
 
@@ -75,21 +80,21 @@ export class DefaultHealthChecker implements HealthChecker {
 
     // Determine overall status
     const overallStatus = this.determineOverallStatus(checks);
-    
+
     const healthStatus: HealthStatus = {
       status: overallStatus,
       timestamp: new Date().toISOString(),
       checks,
       uptime: Date.now() - this.startTime,
-      version: '1.0.0'
+      version: '1.0.0',
     };
 
     const totalResponseTime = Date.now() - startTime;
-    
+
     contextLogger.info('Health check completed', {
       status: overallStatus,
       responseTime: totalResponseTime,
-      checksCount: Object.keys(checks).length
+      checksCount: Object.keys(checks).length,
     });
 
     return healthStatus;
@@ -100,23 +105,23 @@ export class DefaultHealthChecker implements HealthChecker {
    */
   async checkDatabase(): Promise<{ status: 'healthy' | 'unhealthy'; message?: string; responseTime: number }> {
     const startTime = Date.now();
-    
+
     try {
       // Test basic connectivity with a simple query
       const result = await db.query('SELECT 1 as health_check');
-      
+
       const responseTime = Date.now() - startTime;
-      
+
       if (result.rows.length === 1 && result.rows[0].health_check === 1) {
         return {
           status: 'healthy',
-          responseTime
+          responseTime,
         };
       } else {
         return {
           status: 'unhealthy',
           message: 'Database query returned unexpected result',
-          responseTime
+          responseTime,
         };
       }
     } catch (error) {
@@ -124,7 +129,7 @@ export class DefaultHealthChecker implements HealthChecker {
       return {
         status: 'unhealthy',
         message: `Database connection failed: ${(error as Error).message}`,
-        responseTime
+        responseTime,
       };
     }
   }
@@ -132,20 +137,25 @@ export class DefaultHealthChecker implements HealthChecker {
   /**
    * Check event queue health and statistics
    */
-  async checkEventQueue(): Promise<{ status: 'healthy' | 'unhealthy'; message?: string; responseTime: number; details?: any }> {
+  async checkEventQueue(): Promise<{
+    status: 'healthy' | 'unhealthy';
+    message?: string;
+    responseTime: number;
+    details?: any;
+  }> {
     const startTime = Date.now();
-    
+
     try {
       const stats = await this.eventQueueService.getQueueStats();
       const responseTime = Date.now() - startTime;
-      
+
       // Calculate total events
       const total = stats.pending + stats.processing + stats.completed + stats.failed;
-      
+
       // Consider queue unhealthy if there are too many failed events
       const failedRatio = total > 0 ? stats.failed / total : 0;
       const isHealthy = failedRatio < 0.1; // Less than 10% failure rate
-      
+
       const result: { status: 'healthy' | 'unhealthy'; message?: string; responseTime: number; details?: any } = {
         status: isHealthy ? 'healthy' : 'unhealthy',
         responseTime,
@@ -155,21 +165,21 @@ export class DefaultHealthChecker implements HealthChecker {
           processing: stats.processing,
           completed: stats.completed,
           failed: stats.failed,
-          failureRate: `${(failedRatio * 100).toFixed(1)}%`
-        }
+          failureRate: `${(failedRatio * 100).toFixed(1)}%`,
+        },
       };
-      
+
       if (!isHealthy) {
         result.message = `High failure rate: ${(failedRatio * 100).toFixed(1)}%`;
       }
-      
+
       return result;
     } catch (error) {
       const responseTime = Date.now() - startTime;
       return {
         status: 'unhealthy',
         message: `Event queue check failed: ${(error as Error).message}`,
-        responseTime
+        responseTime,
       };
     }
   }
@@ -183,7 +193,7 @@ export class DefaultHealthChecker implements HealthChecker {
       rss: Math.round(memoryUsage.rss / 1024 / 1024),
       heapTotal: Math.round(memoryUsage.heapTotal / 1024 / 1024),
       heapUsed: Math.round(memoryUsage.heapUsed / 1024 / 1024),
-      external: Math.round(memoryUsage.external / 1024 / 1024)
+      external: Math.round(memoryUsage.external / 1024 / 1024),
     };
 
     // Consider unhealthy if heap usage is over 500MB (configurable threshold)
@@ -192,13 +202,13 @@ export class DefaultHealthChecker implements HealthChecker {
 
     const result: { status: 'healthy' | 'unhealthy'; message?: string; details: any } = {
       status: isHealthy ? 'healthy' : 'unhealthy',
-      details: memoryUsageMB
+      details: memoryUsageMB,
     };
-    
+
     if (!isHealthy) {
       result.message = `High memory usage: ${memoryUsageMB.heapUsed}MB`;
     }
-    
+
     return result;
   }
 
@@ -207,11 +217,11 @@ export class DefaultHealthChecker implements HealthChecker {
    */
   private determineOverallStatus(checks: HealthStatus['checks']): 'healthy' | 'unhealthy' | 'degraded' {
     const statuses = Object.values(checks).map(check => check.status);
-    
+
     if (statuses.every(status => status === 'healthy')) {
       return 'healthy';
     }
-    
+
     if (statuses.some(status => status === 'unhealthy')) {
       // If database is unhealthy, system is unhealthy
       if (checks.database?.status === 'unhealthy') {
@@ -220,7 +230,7 @@ export class DefaultHealthChecker implements HealthChecker {
       // Otherwise, it's degraded
       return 'degraded';
     }
-    
+
     return 'healthy';
   }
 }

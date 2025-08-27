@@ -6,9 +6,10 @@ import { Request, Response, NextFunction } from 'express';
 import { requestIdMiddleware } from '../requestId';
 
 // Mock Express objects
-const mockRequest = (headers: any = {}): Request => ({
-  headers: { ...headers }
-} as Request);
+const mockRequest = (headers: any = {}): Request =>
+  ({
+    headers: { ...headers },
+  }) as Request;
 
 const mockResponse = (): Partial<Response> => {
   const res: Partial<Response> = {};

@@ -24,12 +24,12 @@ describe('PostgresInvoiceRepository', () => {
         amount_cents: 10000,
         status: 'sent',
         created_at: '2023-01-01T00:00:00Z',
-        updated_at: '2023-01-01T00:00:00Z'
+        updated_at: '2023-01-01T00:00:00Z',
       };
 
       mockDb.query.mockResolvedValue({
         rows: [mockInvoiceRow],
-        rowCount: 1
+        rowCount: 1,
       });
 
       const result = await repository.findById(mockInvoiceRow.id);
@@ -39,19 +39,19 @@ describe('PostgresInvoiceRepository', () => {
         amount_cents: 10000,
         status: 'sent',
         created_at: new Date('2023-01-01T00:00:00Z'),
-        updated_at: new Date('2023-01-01T00:00:00Z')
+        updated_at: new Date('2023-01-01T00:00:00Z'),
       });
 
       expect(mockDb.query).toHaveBeenCalledWith(
         expect.stringContaining('SELECT id, amount_cents, status, created_at, updated_at'),
-        [mockInvoiceRow.id]
+        [mockInvoiceRow.id],
       );
     });
 
     it('should return null when invoice not found', async () => {
       mockDb.query.mockResolvedValue({
         rows: [],
-        rowCount: 0
+        rowCount: 0,
       });
 
       const result = await repository.findById('non-existent-id');
@@ -71,20 +71,17 @@ describe('PostgresInvoiceRepository', () => {
   describe('updateStatus', () => {
     it('should update invoice status successfully', async () => {
       mockDb.query.mockResolvedValue({
-        rowCount: 1
+        rowCount: 1,
       });
 
       await repository.updateStatus('test-id', 'paid');
 
-      expect(mockDb.query).toHaveBeenCalledWith(
-        expect.stringContaining('UPDATE invoices'),
-        ['paid', 'test-id']
-      );
+      expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('UPDATE invoices'), ['paid', 'test-id']);
     });
 
     it('should throw NotFoundError when invoice does not exist', async () => {
       mockDb.query.mockResolvedValue({
-        rowCount: 0
+        rowCount: 0,
       });
 
       await expect(repository.updateStatus('non-existent-id', 'paid')).rejects.toThrow(NotFoundError);
@@ -101,17 +98,14 @@ describe('PostgresInvoiceRepository', () => {
 
     it('should handle all valid invoice statuses', async () => {
       const statuses: InvoiceStatus[] = ['sent', 'partially_paid', 'paid'];
-      
+
       mockDb.query.mockResolvedValue({
-        rowCount: 1
+        rowCount: 1,
       });
 
       for (const status of statuses) {
         await repository.updateStatus('test-id', status);
-        expect(mockDb.query).toHaveBeenCalledWith(
-          expect.stringContaining('UPDATE invoices'),
-          [status, 'test-id']
-        );
+        expect(mockDb.query).toHaveBeenCalledWith(expect.stringContaining('UPDATE invoices'), [status, 'test-id']);
       }
     });
   });
@@ -121,40 +115,35 @@ describe('PostgresInvoiceRepository', () => {
 
     beforeEach(() => {
       mockClient = {
-        query: jest.fn()
+        query: jest.fn(),
       };
     });
 
     it('should update invoice status within transaction successfully', async () => {
       mockClient.query.mockResolvedValue({
-        rowCount: 1
+        rowCount: 1,
       });
 
       await repository.updateStatusInTransaction(mockClient, 'test-id', 'paid');
 
-      expect(mockClient.query).toHaveBeenCalledWith(
-        expect.stringContaining('UPDATE invoices'),
-        ['paid', 'test-id']
-      );
+      expect(mockClient.query).toHaveBeenCalledWith(expect.stringContaining('UPDATE invoices'), ['paid', 'test-id']);
     });
 
     it('should throw NotFoundError when invoice does not exist in transaction', async () => {
       mockClient.query.mockResolvedValue({
-        rowCount: 0
+        rowCount: 0,
       });
 
-      await expect(
-        repository.updateStatusInTransaction(mockClient, 'non-existent-id', 'paid')
-      ).rejects.toThrow(NotFoundError);
+      await expect(repository.updateStatusInTransaction(mockClient, 'non-existent-id', 'paid')).rejects.toThrow(
+        NotFoundError,
+      );
     });
 
     it('should throw DatabaseError when transaction update fails', async () => {
       const error = new Error('Transaction failed');
       mockClient.query.mockRejectedValue(error);
 
-      await expect(
-        repository.updateStatusInTransaction(mockClient, 'test-id', 'paid')
-      ).rejects.toThrow(DatabaseError);
+      await expect(repository.updateStatusInTransaction(mockClient, 'test-id', 'paid')).rejects.toThrow(DatabaseError);
     });
   });
 });

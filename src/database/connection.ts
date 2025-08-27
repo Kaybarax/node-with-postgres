@@ -22,7 +22,7 @@ class DatabaseConnection {
    */
   public async initialize(config: DatabaseConfig): Promise<void> {
     this.config = config;
-    
+
     const poolConfig: PoolConfig = {
       host: config.host,
       port: config.port,
@@ -38,13 +38,13 @@ class DatabaseConnection {
     this.pool = new Pool(poolConfig);
 
     // Handle pool errors
-    this.pool.on('error', (err) => {
+    this.pool.on('error', err => {
       logger.error('Unexpected error on idle client', { error: err.message, stack: err.stack });
     });
 
     // Test the connection
     await this.testConnection();
-    
+
     logger.info('Database connection pool initialized', {
       host: config.host,
       port: config.port,
@@ -82,13 +82,13 @@ class DatabaseConnection {
     try {
       const result = await this.pool.query(text, params);
       const duration = Date.now() - start;
-      
+
       logger.debug('Executed query', {
         query: text,
         duration,
         rows: result.rowCount,
       });
-      
+
       return result;
     } catch (error) {
       const duration = Date.now() - start;
@@ -106,12 +106,12 @@ class DatabaseConnection {
    */
   public async transaction<T>(callback: (client: PoolClient) => Promise<T>): Promise<T> {
     const client = await this.getClient();
-    
+
     try {
       await client.query('BEGIN');
       const result = await callback(client);
       await client.query('COMMIT');
-      
+
       logger.debug('Transaction completed successfully');
       return result;
     } catch (error) {

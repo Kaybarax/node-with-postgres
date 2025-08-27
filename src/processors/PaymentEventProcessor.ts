@@ -11,11 +11,11 @@ import { logger } from '../utils/logger';
  */
 export class PaymentEventProcessor extends EventProcessor {
   private static readonly SUPPORTED_EVENT_TYPES = [
-  'payment_received',
-  'payment_refunded',
-  // The webhook ingestion layer enqueues events with a generic 'payment_webhook' type.
-  // We treat this as an envelope whose payload.type determines the concrete payment action.
-  'payment_webhook'
+    'payment_received',
+    'payment_refunded',
+    // The webhook ingestion layer enqueues events with a generic 'payment_webhook' type.
+    // We treat this as an envelope whose payload.type determines the concrete payment action.
+    'payment_webhook',
   ];
 
   constructor(private paymentService: PaymentService) {
@@ -30,7 +30,7 @@ export class PaymentEventProcessor extends EventProcessor {
     logger.info('Processing payment event', {
       eventId: event.id,
       eventType: event.event_type,
-      attempts: event.attempts
+      attempts: event.attempts,
     });
 
     try {
@@ -39,10 +39,10 @@ export class PaymentEventProcessor extends EventProcessor {
       // If event.event_type is 'payment_webhook', we still accept it and rely on payload.type
       // for concrete processing/validation.
       if (!this.canHandle(event.event_type)) {
-        throw new ProcessingError(
-          `PaymentEventProcessor cannot handle event type: ${event.event_type}`,
-          { eventType: event.event_type, eventId: event.id }
-        );
+        throw new ProcessingError(`PaymentEventProcessor cannot handle event type: ${event.event_type}`, {
+          eventType: event.event_type,
+          eventId: event.id,
+        });
       }
 
       // Validate and parse the event payload (will read the concrete type from payload.type)
@@ -56,16 +56,15 @@ export class PaymentEventProcessor extends EventProcessor {
         paymentEventId: paymentRequest.event_id,
         invoiceId: paymentRequest.invoice_id,
         type: paymentRequest.type,
-        amount: paymentRequest.amount_cents
+        amount: paymentRequest.amount_cents,
       });
-
     } catch (error) {
       logger.error('Failed to process payment event', {
         eventId: event.id,
         eventType: event.event_type,
         attempts: event.attempts,
         error: (error as Error).message,
-        stack: (error as Error).stack
+        stack: (error as Error).stack,
       });
 
       // Re-throw the error so the event worker can handle retry logic
@@ -96,24 +95,21 @@ export class PaymentEventProcessor extends EventProcessor {
     try {
       // Use Zod schema to validate the payload structure
       const validatedPayload = PaymentWebhookRequestSchema.parse(payload);
-      
+
       logger.debug('Event payload validated successfully', {
         eventId: validatedPayload.event_id,
         type: validatedPayload.type,
-        invoiceId: validatedPayload.invoice_id
+        invoiceId: validatedPayload.invoice_id,
       });
 
       return validatedPayload;
     } catch (error) {
       logger.error('Event payload validation failed', {
         payload,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
 
-      throw new ValidationError(
-        `Invalid payment event payload: ${(error as Error).message}`,
-        { payload }
-      );
+      throw new ValidationError(`Invalid payment event payload: ${(error as Error).message}`, { payload });
     }
   }
 }

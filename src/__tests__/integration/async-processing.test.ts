@@ -29,15 +29,15 @@ describe('Async Processing Integration Tests', () => {
 
   beforeAll(async () => {
     await setupTestDatabase();
-    
+
     // Initialize repositories and services
     const eventQueueRepository = new PostgresEventQueueRepository();
     const paymentEventRepository = new PostgresPaymentEventRepository();
     const invoiceRepository = new PostgresInvoiceRepository();
-    
+
     eventQueueService = new DefaultEventQueueService(eventQueueRepository);
     paymentService = new DefaultPaymentService(paymentEventRepository, invoiceRepository);
-    
+
     // Set up processor registry
     processorRegistry = new DefaultEventProcessorRegistry();
     const paymentProcessor = new PaymentEventProcessor(paymentService);
@@ -56,7 +56,7 @@ describe('Async Processing Integration Tests', () => {
     await db.query('TRUNCATE TABLE payment_events CASCADE');
     await db.query('TRUNCATE TABLE event_queue CASCADE');
     await db.query('TRUNCATE TABLE invoices CASCADE');
-    
+
     // Create fresh test fixtures
     const fixtures = await createTestFixtures();
     testInvoiceId = fixtures.invoiceId;
@@ -71,12 +71,12 @@ describe('Async Processing Integration Tests', () => {
     it('should process events from queue with single worker', async () => {
       // Requirement 4.1: Queue events for asynchronous processing
       // Requirement 4.3: Use actor pattern for concurrent processing
-      
+
       const webhookPayload: PaymentWebhookRequest = {
         event_id: `queue-test-${Date.now()}`,
         type: 'payment_received',
         invoice_id: testInvoiceId,
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
       // Enqueue the event
@@ -91,9 +91,9 @@ describe('Async Processing Integration Tests', () => {
       const workerConfig: Partial<EventWorkerConfig> = {
         pollingIntervalMs: 100,
         maxConcurrentEvents: 1,
-        stopOnError: false
+        stopOnError: false,
       };
-      
+
       eventWorker = new EventWorker(eventQueueService, processorRegistry, workerConfig);
       await eventWorker.start();
 
@@ -106,23 +106,19 @@ describe('Async Processing Integration Tests', () => {
       expect(finalStats.completed).toBe(1);
 
       // Verify payment event was created
-      const paymentResult = await db.query(
-        'SELECT * FROM payment_events WHERE event_id = $1',
-        [webhookPayload.event_id]
-      );
+      const paymentResult = await db.query('SELECT * FROM payment_events WHERE event_id = $1', [
+        webhookPayload.event_id,
+      ]);
       expect(paymentResult.rows).toHaveLength(1);
       expect(paymentResult.rows[0]).toMatchObject({
         event_id: webhookPayload.event_id,
         type: webhookPayload.type,
         invoice_id: testInvoiceId,
-        amount_cents: webhookPayload.amount_cents
+        amount_cents: webhookPayload.amount_cents,
       });
 
       // Verify invoice status was updated
-      const invoiceResult = await db.query(
-        'SELECT status FROM invoices WHERE id = $1',
-        [testInvoiceId]
-      );
+      const invoiceResult = await db.query('SELECT status FROM invoices WHERE id = $1', [testInvoiceId]);
       expect(invoiceResult.rows[0].status).toBe('partially_paid');
 
       await eventWorker.stop();
@@ -130,7 +126,7 @@ describe('Async Processing Integration Tests', () => {
 
     it('should handle multiple workers processing events concurrently', async () => {
       // Requirement 4.3: Concurrent processing with multiple workers
-      
+
       const numEvents = 5;
       const webhookPayloads: PaymentWebhookRequest[] = [];
 
@@ -147,9 +143,9 @@ describe('Async Processing Integration Tests', () => {
           event_id: `concurrent-${i}-${Date.now()}`,
           type: 'payment_received',
           invoice_id: invoiceId,
-          amount_cents: 3000
+          amount_cents: 3000,
         };
-        
+
         webhookPayloads.push(payload);
         await eventQueueService.enqueue('payment_webhook', payload);
       }
@@ -162,9 +158,9 @@ describe('Async Processing Integration Tests', () => {
       const workerConfig: Partial<EventWorkerConfig> = {
         pollingIntervalMs: 50,
         maxConcurrentEvents: 3,
-        stopOnError: false
+        stopOnError: false,
       };
-      
+
       eventWorker = new EventWorker(eventQueueService, processorRegistry, workerConfig);
       await eventWorker.start();
 
@@ -183,17 +179,15 @@ describe('Async Processing Integration Tests', () => {
       expect(processed).toBe(true);
 
       // Verify all payment events were created
-      const paymentResult = await db.query(
-        'SELECT COUNT(*) as count FROM payment_events WHERE event_id LIKE $1',
-        ['concurrent-%']
-      );
+      const paymentResult = await db.query('SELECT COUNT(*) as count FROM payment_events WHERE event_id LIKE $1', [
+        'concurrent-%',
+      ]);
       expect(parseInt(paymentResult.rows[0].count)).toBe(numEvents);
 
       // Verify all invoices were updated
-      const invoiceResult = await db.query(
-        'SELECT COUNT(*) as count FROM invoices WHERE status = $1',
-        ['partially_paid']
-      );
+      const invoiceResult = await db.query('SELECT COUNT(*) as count FROM invoices WHERE status = $1', [
+        'partially_paid',
+      ]);
       expect(parseInt(invoiceResult.rows[0].count)).toBe(numEvents);
 
       await eventWorker.stop();
@@ -201,29 +195,25 @@ describe('Async Processing Integration Tests', () => {
 
     it('should prevent concurrent processing of same event with database locking', async () => {
       // Requirement 4.3: Database-level locking for concurrent queue processing
-      
+
       const webhookPayload: PaymentWebhookRequest = {
         event_id: `locking-test-${Date.now()}`,
         type: 'payment_received',
         invoice_id: testInvoiceId,
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
       await eventQueueService.enqueue('payment_webhook', webhookPayload);
 
       // Try to dequeue the same event from multiple "workers" simultaneously
-      const dequeuePromises = [
-        eventQueueService.dequeue(),
-        eventQueueService.dequeue(),
-        eventQueueService.dequeue()
-      ];
+      const dequeuePromises = [eventQueueService.dequeue(), eventQueueService.dequeue(), eventQueueService.dequeue()];
 
       const results = await Promise.all(dequeuePromises);
-      
+
       // Only one should get the event, others should get null
       const nonNullResults = results.filter(result => result !== null);
       expect(nonNullResults).toHaveLength(1);
-      
+
       const event = nonNullResults[0] as QueuedEvent;
       expect(event.status).toBe('processing');
       expect(event.payload).toEqual(webhookPayload);
@@ -237,7 +227,7 @@ describe('Async Processing Integration Tests', () => {
     it('should retry failed events with exponential backoff', async () => {
       // Requirement 4.4: Retry logic with exponential backoff
       // Requirement 4.5: Remove successful events from queue
-      
+
       // Create a processor that fails the first few times
       let attemptCount = 0;
       const failingProcessor = {
@@ -250,7 +240,7 @@ describe('Async Processing Integration Tests', () => {
           return;
         },
         canHandle: (eventType: string) => eventType === 'failing_event',
-        getName: () => 'FailingProcessor'
+        getName: () => 'FailingProcessor',
       };
 
       processorRegistry.register(failingProcessor);
@@ -262,9 +252,9 @@ describe('Async Processing Integration Tests', () => {
       const workerConfig: Partial<EventWorkerConfig> = {
         pollingIntervalMs: 100,
         maxConcurrentEvents: 1,
-        stopOnError: false
+        stopOnError: false,
       };
-      
+
       eventWorker = new EventWorker(eventQueueService, processorRegistry, workerConfig);
       await eventWorker.start();
 
@@ -283,7 +273,7 @@ describe('Async Processing Integration Tests', () => {
 
     it('should permanently fail events after max retry attempts', async () => {
       // Requirement 4.4: Maximum retry attempts
-      
+
       let attemptCount = 0;
       const alwaysFailingProcessor = {
         process: async (event: QueuedEvent) => {
@@ -291,7 +281,7 @@ describe('Async Processing Integration Tests', () => {
           throw new Error(`Always fails - attempt ${attemptCount}`);
         },
         canHandle: (eventType: string) => eventType === 'always_failing_event',
-        getName: () => 'AlwaysFailingProcessor'
+        getName: () => 'AlwaysFailingProcessor',
       };
 
       processorRegistry.register(alwaysFailingProcessor);
@@ -303,9 +293,9 @@ describe('Async Processing Integration Tests', () => {
       const workerConfig: Partial<EventWorkerConfig> = {
         pollingIntervalMs: 100,
         maxConcurrentEvents: 1,
-        stopOnError: false
+        stopOnError: false,
       };
-      
+
       eventWorker = new EventWorker(eventQueueService, processorRegistry, workerConfig);
       await eventWorker.start();
 
@@ -321,10 +311,9 @@ describe('Async Processing Integration Tests', () => {
       expect(attemptCount).toBe(3);
 
       // Verify the event has error message
-      const eventResult = await db.query(
-        'SELECT status, attempts, error_message FROM event_queue WHERE id = $1',
-        [eventId]
-      );
+      const eventResult = await db.query('SELECT status, attempts, error_message FROM event_queue WHERE id = $1', [
+        eventId,
+      ]);
       expect(eventResult.rows[0].status).toBe('failed');
       expect(eventResult.rows[0].attempts).toBe(3);
       expect(eventResult.rows[0].error_message).toContain('Always fails');
@@ -335,13 +324,13 @@ describe('Async Processing Integration Tests', () => {
 
     it('should handle database errors during event processing', async () => {
       // Requirement 4.4: Handle processing failures
-      
+
       // Create an event with invalid invoice ID to cause database error
       const invalidPayload: PaymentWebhookRequest = {
         event_id: `db-error-test-${Date.now()}`,
         type: 'payment_received',
         invoice_id: '00000000-0000-0000-0000-000000000000', // Non-existent invoice
-        amount_cents: 5000
+        amount_cents: 5000,
       };
 
       const eventId = await eventQueueService.enqueue('payment_webhook', invalidPayload);
@@ -350,9 +339,9 @@ describe('Async Processing Integration Tests', () => {
       const workerConfig: Partial<EventWorkerConfig> = {
         pollingIntervalMs: 100,
         maxConcurrentEvents: 1,
-        stopOnError: false
+        stopOnError: false,
       };
-      
+
       eventWorker = new EventWorker(eventQueueService, processorRegistry, workerConfig);
       await eventWorker.start();
 
@@ -360,10 +349,9 @@ describe('Async Processing Integration Tests', () => {
       await new Promise(resolve => setTimeout(resolve, 8000));
 
       // Verify the event failed due to database error
-      const eventResult = await db.query(
-        'SELECT status, attempts, error_message FROM event_queue WHERE id = $1',
-        [eventId]
-      );
+      const eventResult = await db.query('SELECT status, attempts, error_message FROM event_queue WHERE id = $1', [
+        eventId,
+      ]);
       expect(eventResult.rows[0].status).toBe('failed');
       expect(eventResult.rows[0].attempts).toBe(3);
       expect(eventResult.rows[0].error_message).toContain('not found');
@@ -373,24 +361,21 @@ describe('Async Processing Integration Tests', () => {
 
     it('should calculate correct retry delays with exponential backoff', async () => {
       // Requirement 4.4: Exponential backoff implementation
-      
+
       // Manually test the retry delay calculation by checking next_retry_at
       const eventId = await eventQueueService.enqueue('test_event', { test: 'data' });
-      
+
       // Dequeue and mark as failed multiple times to test backoff
       const event = await eventQueueService.dequeue();
       expect(event).not.toBeNull();
-      
+
       const startTime = Date.now();
-      
+
       // First failure - should retry after 2^1 = 2 seconds
       await eventQueueService.markFailed(event!.id, 'First failure');
-      
-      let eventResult = await db.query(
-        'SELECT next_retry_at, attempts FROM event_queue WHERE id = $1',
-        [eventId]
-      );
-      
+
+      let eventResult = await db.query('SELECT next_retry_at, attempts FROM event_queue WHERE id = $1', [eventId]);
+
       expect(eventResult.rows[0].attempts).toBe(1);
       const firstRetryTime = new Date(eventResult.rows[0].next_retry_at).getTime();
       const firstDelay = firstRetryTime - startTime;
@@ -401,16 +386,13 @@ describe('Async Processing Integration Tests', () => {
       await new Promise(resolve => setTimeout(resolve, 2100));
       const event2 = await eventQueueService.dequeue();
       expect(event2).not.toBeNull();
-      
+
       // Second failure - should retry after 2^2 = 4 seconds
       const secondStartTime = Date.now();
       await eventQueueService.markFailed(event2!.id, 'Second failure');
-      
-      eventResult = await db.query(
-        'SELECT next_retry_at, attempts FROM event_queue WHERE id = $1',
-        [eventId]
-      );
-      
+
+      eventResult = await db.query('SELECT next_retry_at, attempts FROM event_queue WHERE id = $1', [eventId]);
+
       expect(eventResult.rows[0].attempts).toBe(2);
       const secondRetryTime = new Date(eventResult.rows[0].next_retry_at).getTime();
       const secondDelay = secondRetryTime - secondStartTime;
@@ -422,7 +404,7 @@ describe('Async Processing Integration Tests', () => {
   describe('Concurrent Processing Scenarios', () => {
     it('should handle high-volume event processing', async () => {
       // Requirement 4.1, 4.2: Handle high-volume traffic
-      
+
       const numEvents = 20;
       const invoiceIds: string[] = [];
 
@@ -442,7 +424,7 @@ describe('Async Processing Integration Tests', () => {
           event_id: `volume-test-${index}-${Date.now()}`,
           type: 'payment_received',
           invoice_id: invoiceId,
-          amount_cents: 5000
+          amount_cents: 5000,
         };
         return eventQueueService.enqueue('payment_webhook', payload);
       });
@@ -457,9 +439,9 @@ describe('Async Processing Integration Tests', () => {
       const workerConfig: Partial<EventWorkerConfig> = {
         pollingIntervalMs: 50,
         maxConcurrentEvents: 5,
-        stopOnError: false
+        stopOnError: false,
       };
-      
+
       eventWorker = new EventWorker(eventQueueService, processorRegistry, workerConfig);
       await eventWorker.start();
 
@@ -478,10 +460,9 @@ describe('Async Processing Integration Tests', () => {
       expect(allProcessed).toBe(true);
 
       // Verify all payment events were created
-      const paymentResult = await db.query(
-        'SELECT COUNT(*) as count FROM payment_events WHERE event_id LIKE $1',
-        ['volume-test-%']
-      );
+      const paymentResult = await db.query('SELECT COUNT(*) as count FROM payment_events WHERE event_id LIKE $1', [
+        'volume-test-%',
+      ]);
       expect(parseInt(paymentResult.rows[0].count)).toBe(numEvents);
 
       await eventWorker.stop();
@@ -489,14 +470,14 @@ describe('Async Processing Integration Tests', () => {
 
     it('should maintain worker statistics during processing', async () => {
       // Test worker statistics and monitoring
-      
+
       const numEvents = 5;
       for (let i = 0; i < numEvents; i++) {
         const payload: PaymentWebhookRequest = {
           event_id: `stats-test-${i}-${Date.now()}`,
           type: 'payment_received',
           invoice_id: testInvoiceId,
-          amount_cents: 1000
+          amount_cents: 1000,
         };
         await eventQueueService.enqueue('payment_webhook', payload);
       }
@@ -504,11 +485,11 @@ describe('Async Processing Integration Tests', () => {
       const workerConfig: Partial<EventWorkerConfig> = {
         pollingIntervalMs: 100,
         maxConcurrentEvents: 2,
-        stopOnError: false
+        stopOnError: false,
       };
-      
+
       eventWorker = new EventWorker(eventQueueService, processorRegistry, workerConfig);
-      
+
       // Check initial stats
       let stats = eventWorker.getStats();
       expect(stats.isRunning).toBe(false);
@@ -541,11 +522,11 @@ describe('Async Processing Integration Tests', () => {
 
     it('should gracefully stop worker and wait for current processing', async () => {
       // Test graceful shutdown
-      
+
       // Create a slow processor to test graceful shutdown
       let processingStarted = false;
       let processingCompleted = false;
-      
+
       const slowProcessor = {
         process: async (event: QueuedEvent) => {
           processingStarted = true;
@@ -553,7 +534,7 @@ describe('Async Processing Integration Tests', () => {
           processingCompleted = true;
         },
         canHandle: (eventType: string) => eventType === 'slow_event',
-        getName: () => 'SlowProcessor'
+        getName: () => 'SlowProcessor',
       };
 
       processorRegistry.register(slowProcessor);
@@ -564,9 +545,9 @@ describe('Async Processing Integration Tests', () => {
       const workerConfig: Partial<EventWorkerConfig> = {
         pollingIntervalMs: 100,
         maxConcurrentEvents: 1,
-        stopOnError: false
+        stopOnError: false,
       };
-      
+
       eventWorker = new EventWorker(eventQueueService, processorRegistry, workerConfig);
       await eventWorker.start();
 
@@ -577,7 +558,7 @@ describe('Async Processing Integration Tests', () => {
 
       // Stop worker while processing
       const stopPromise = eventWorker.stop();
-      
+
       // Verify processing completes before stop returns
       await stopPromise;
       expect(processingCompleted).toBe(true);

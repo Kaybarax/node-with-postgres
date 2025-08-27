@@ -38,20 +38,20 @@ export class EventWorker {
     processedEvents: 0,
     failedEvents: 0,
     currentlyProcessing: 0,
-    errors: 0
+    errors: 0,
   };
 
   private readonly config: EventWorkerConfig = {
     pollingIntervalMs: 1000,
     maxConcurrentEvents: 5,
     stopOnError: false,
-    maxErrors: 10
+    maxErrors: 10,
   };
 
   constructor(
     private eventQueueService: EventQueueService,
     private processorRegistry: EventProcessorRegistry,
-    config?: Partial<EventWorkerConfig>
+    config?: Partial<EventWorkerConfig>,
   ) {
     this.config = { ...this.config, ...config };
   }
@@ -67,7 +67,7 @@ export class EventWorker {
     }
 
     logger.info('Starting event worker', {
-      config: this.config
+      config: this.config,
     });
 
     this.isRunning = true;
@@ -78,17 +78,17 @@ export class EventWorker {
       failedEvents: 0,
       currentlyProcessing: 0,
       errors: 0,
-      startTime: new Date()
+      startTime: new Date(),
     };
 
     // Start the main processing loop
     this.processLoop().catch(error => {
       logger.error('Event worker main loop failed', {
         error: (error as Error).message,
-        stack: (error as Error).stack
+        stack: (error as Error).stack,
       });
       this.stats.errors++;
-      
+
       if (this.config.stopOnError) {
         this.stop();
       }
@@ -106,23 +106,23 @@ export class EventWorker {
     }
 
     logger.info('Stopping event worker gracefully');
-    
+
     this.shouldStop = true;
 
     // Wait for all currently processing events to complete
     if (this.processingPromises.size > 0) {
       logger.info('Waiting for processing events to complete', {
-        processingCount: this.processingPromises.size
+        processingCount: this.processingPromises.size,
       });
-      
+
       await Promise.allSettled(this.processingPromises);
     }
 
     this.isRunning = false;
     this.stats.isRunning = false;
-    
+
     logger.info('Event worker stopped', {
-      finalStats: this.getStats()
+      finalStats: this.getStats(),
     });
   }
 
@@ -151,7 +151,7 @@ export class EventWorker {
         if (this.stats.errors >= this.config.maxErrors) {
           logger.error('Maximum error count reached, stopping worker', {
             errors: this.stats.errors,
-            maxErrors: this.config.maxErrors
+            maxErrors: this.config.maxErrors,
           });
           break;
         }
@@ -160,16 +160,16 @@ export class EventWorker {
         if (this.processingPromises.size >= this.config.maxConcurrentEvents) {
           logger.debug('Maximum concurrent events reached, waiting', {
             currentlyProcessing: this.processingPromises.size,
-            maxConcurrent: this.config.maxConcurrentEvents
+            maxConcurrent: this.config.maxConcurrentEvents,
           });
-          
+
           await this.waitForProcessingSlot();
           continue;
         }
 
         // Try to dequeue an event
         const event = await this.eventQueueService.dequeue();
-        
+
         if (!event) {
           // No events available, wait before polling again
           await this.sleep(this.config.pollingIntervalMs);
@@ -184,15 +184,14 @@ export class EventWorker {
         processingPromise.finally(() => {
           this.processingPromises.delete(processingPromise);
         });
-
       } catch (error) {
         logger.error('Error in event worker processing loop', {
           error: (error as Error).message,
-          stack: (error as Error).stack
+          stack: (error as Error).stack,
         });
-        
+
         this.stats.errors++;
-        
+
         if (this.config.stopOnError) {
           break;
         }
@@ -212,24 +211,24 @@ export class EventWorker {
    */
   private async processEvent(event: QueuedEvent): Promise<void> {
     this.stats.currentlyProcessing++;
-    
+
     const startTime = Date.now();
-    
+
     logger.info('Processing event', {
       eventId: event.id,
       eventType: event.event_type,
-      attempts: event.attempts
+      attempts: event.attempts,
     });
 
     try {
       // Find a processor that can handle this event type
       const processor = this.processorRegistry.findProcessor(event.event_type);
-      
+
       if (!processor) {
-        throw new ProcessingError(
-          `No processor found for event type: ${event.event_type}`,
-          { eventType: event.event_type, eventId: event.id }
-        );
+        throw new ProcessingError(`No processor found for event type: ${event.event_type}`, {
+          eventType: event.event_type,
+          eventId: event.id,
+        });
       }
 
       // Process the event
@@ -246,9 +245,8 @@ export class EventWorker {
         eventId: event.id,
         eventType: event.event_type,
         processorName: processor.getName(),
-        processingTimeMs: processingTime
+        processingTimeMs: processingTime,
       });
-
     } catch (error) {
       const processingTime = Date.now() - startTime;
       this.stats.failedEvents++;
@@ -259,7 +257,7 @@ export class EventWorker {
         attempts: event.attempts,
         processingTimeMs: processingTime,
         error: (error as Error).message,
-        stack: (error as Error).stack
+        stack: (error as Error).stack,
       });
 
       try {
@@ -269,7 +267,7 @@ export class EventWorker {
         logger.error('Failed to mark event as failed', {
           eventId: event.id,
           originalError: (error as Error).message,
-          markFailedError: (markFailedError as Error).message
+          markFailedError: (markFailedError as Error).message,
         });
         this.stats.errors++;
       }

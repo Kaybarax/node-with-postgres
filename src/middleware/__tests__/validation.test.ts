@@ -9,7 +9,7 @@ import { PaymentWebhookRequestSchema } from '../../types/validation';
 // Mock Express objects
 const mockRequest = (body: any, headers: any = {}): Partial<Request> => ({
   body,
-  headers
+  headers,
 });
 
 const mockResponse = (): Partial<Response> => {
@@ -34,7 +34,7 @@ describe('Validation Middleware', () => {
         event_id: 'evt_123',
         type: 'payment_received',
         invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-        amount_cents: 1000
+        amount_cents: 1000,
       });
       const res = mockResponse();
 
@@ -49,7 +49,7 @@ describe('Validation Middleware', () => {
       const req = mockRequest({
         type: 'payment_received',
         invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-        amount_cents: 1000
+        amount_cents: 1000,
       });
       const res = mockResponse();
 
@@ -64,12 +64,12 @@ describe('Validation Middleware', () => {
           details: expect.arrayContaining([
             expect.objectContaining({
               field: 'event_id',
-              message: expect.stringContaining('expected string')
-            })
-          ])
+              message: expect.stringContaining('expected string'),
+            }),
+          ]),
         },
         timestamp: expect.any(String),
-        request_id: 'unknown'
+        request_id: 'unknown',
       });
     });
 
@@ -78,7 +78,7 @@ describe('Validation Middleware', () => {
         event_id: 'evt_123',
         type: 'invalid_type',
         invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-        amount_cents: 1000
+        amount_cents: 1000,
       });
       const res = mockResponse();
 
@@ -93,12 +93,12 @@ describe('Validation Middleware', () => {
           details: expect.arrayContaining([
             expect.objectContaining({
               field: 'type',
-              message: 'Invalid event type. Must be payment_received or payment_refunded'
-            })
-          ])
+              message: 'Invalid event type. Must be payment_received or payment_refunded',
+            }),
+          ]),
         },
         timestamp: expect.any(String),
-        request_id: 'unknown'
+        request_id: 'unknown',
       });
     });
 
@@ -107,7 +107,7 @@ describe('Validation Middleware', () => {
         event_id: 'evt_123',
         type: 'payment_received',
         invoice_id: 'invalid-uuid',
-        amount_cents: 1000
+        amount_cents: 1000,
       });
       const res = mockResponse();
 
@@ -122,12 +122,12 @@ describe('Validation Middleware', () => {
           details: expect.arrayContaining([
             expect.objectContaining({
               field: 'invoice_id',
-              message: 'Invoice ID must be a valid UUID'
-            })
-          ])
+              message: 'Invoice ID must be a valid UUID',
+            }),
+          ]),
         },
         timestamp: expect.any(String),
-        request_id: 'unknown'
+        request_id: 'unknown',
       });
     });
 
@@ -136,7 +136,7 @@ describe('Validation Middleware', () => {
         event_id: 'evt_123',
         type: 'payment_received',
         invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-        amount_cents: -100
+        amount_cents: -100,
       });
       const res = mockResponse();
 
@@ -151,12 +151,12 @@ describe('Validation Middleware', () => {
           details: expect.arrayContaining([
             expect.objectContaining({
               field: 'amount_cents',
-              message: 'Amount must be a positive integer'
-            })
-          ])
+              message: 'Amount must be a positive integer',
+            }),
+          ]),
         },
         timestamp: expect.any(String),
-        request_id: 'unknown'
+        request_id: 'unknown',
       });
     });
 
@@ -165,7 +165,7 @@ describe('Validation Middleware', () => {
         event_id: 'evt_123',
         type: 'payment_received',
         invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-        amount_cents: 0
+        amount_cents: 0,
       });
       const res = mockResponse();
 
@@ -176,17 +176,20 @@ describe('Validation Middleware', () => {
     });
 
     it('should include request_id from headers when available', () => {
-      const req = mockRequest({
-        type: 'invalid_type'
-      }, { 'x-request-id': 'req_123' });
+      const req = mockRequest(
+        {
+          type: 'invalid_type',
+        },
+        { 'x-request-id': 'req_123' },
+      );
       const res = mockResponse();
 
       middleware(req as Request, res as Response, mockNext);
 
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          request_id: 'req_123'
-        })
+          request_id: 'req_123',
+        }),
       );
     });
 
@@ -194,7 +197,7 @@ describe('Validation Middleware', () => {
       const req = mockRequest({
         type: 'invalid_type',
         invoice_id: 'invalid-uuid',
-        amount_cents: -100
+        amount_cents: -100,
       });
       const res = mockResponse();
 
@@ -210,11 +213,11 @@ describe('Validation Middleware', () => {
             expect.objectContaining({ field: 'event_id' }),
             expect.objectContaining({ field: 'type' }),
             expect.objectContaining({ field: 'invoice_id' }),
-            expect.objectContaining({ field: 'amount_cents' })
-          ])
+            expect.objectContaining({ field: 'amount_cents' }),
+          ]),
         },
         timestamp: expect.any(String),
-        request_id: 'unknown'
+        request_id: 'unknown',
       });
     });
   });
@@ -229,7 +232,7 @@ describe('Validation Middleware', () => {
         event_id: 'evt_123',
         type: 'payment_received',
         invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-        amount_cents: 1000
+        amount_cents: 1000,
       });
       const res = mockResponse();
 
@@ -244,7 +247,7 @@ describe('Validation Middleware', () => {
         event_id: '',
         type: 'invalid_type',
         invoice_id: 'invalid-uuid',
-        amount_cents: -100
+        amount_cents: -100,
       });
       const res = mockResponse();
 
@@ -277,10 +280,10 @@ describe('Validation Middleware', () => {
       expect(res.json).toHaveBeenCalledWith({
         error: {
           code: 'INVALID_CONTENT_TYPE',
-          message: 'Content-Type must be application/json'
+          message: 'Content-Type must be application/json',
         },
         timestamp: expect.any(String),
-        request_id: 'unknown'
+        request_id: 'unknown',
       });
     });
 
@@ -305,10 +308,10 @@ describe('Validation Middleware', () => {
       expect(res.json).toHaveBeenCalledWith({
         error: {
           code: 'INVALID_JSON',
-          message: 'Request body must be valid JSON'
+          message: 'Request body must be valid JSON',
         },
         timestamp: expect.any(String),
-        request_id: 'unknown'
+        request_id: 'unknown',
       });
     });
 

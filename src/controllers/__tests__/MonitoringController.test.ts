@@ -14,8 +14,8 @@ jest.mock('../../utils/logger', () => ({
     info: jest.fn(),
     debug: jest.fn(),
     error: jest.fn(),
-    audit: jest.fn()
-  }
+    audit: jest.fn(),
+  },
 }));
 
 describe('MonitoringController', () => {
@@ -31,25 +31,25 @@ describe('MonitoringController', () => {
     mockHealthChecker = {
       checkHealth: jest.fn(),
       checkDatabase: jest.fn(),
-      checkEventQueue: jest.fn()
+      checkEventQueue: jest.fn(),
     };
 
     mockMetricsCollector = {
       recordRequest: jest.fn(),
       recordEvent: jest.fn(),
       getMetrics: jest.fn(),
-      resetMetrics: jest.fn()
+      resetMetrics: jest.fn(),
     };
 
     mockRequest = {
       headers: {
-        'x-request-id': 'test-request-123'
-      }
+        'x-request-id': 'test-request-123',
+      },
     };
 
     mockResponse = {
       status: jest.fn().mockReturnThis(),
-      json: jest.fn().mockReturnThis()
+      json: jest.fn().mockReturnThis(),
     };
 
     controller = new DefaultMonitoringController(mockHealthChecker, mockMetricsCollector);
@@ -62,10 +62,10 @@ describe('MonitoringController', () => {
         timestamp: new Date().toISOString(),
         checks: {
           database: { status: 'healthy', responseTime: 10 },
-          eventQueue: { status: 'healthy', responseTime: 15 }
+          eventQueue: { status: 'healthy', responseTime: 15 },
         },
         uptime: 12345,
-        version: '1.0.0'
+        version: '1.0.0',
       };
 
       mockHealthChecker.checkHealth.mockResolvedValue(healthStatus);
@@ -83,10 +83,10 @@ describe('MonitoringController', () => {
         timestamp: new Date().toISOString(),
         checks: {
           database: { status: 'healthy', responseTime: 10 },
-          eventQueue: { status: 'unhealthy', responseTime: 15, message: 'High failure rate' }
+          eventQueue: { status: 'unhealthy', responseTime: 15, message: 'High failure rate' },
         },
         uptime: 12345,
-        version: '1.0.0'
+        version: '1.0.0',
       };
 
       mockHealthChecker.checkHealth.mockResolvedValue(healthStatus);
@@ -103,10 +103,10 @@ describe('MonitoringController', () => {
         timestamp: new Date().toISOString(),
         checks: {
           database: { status: 'unhealthy', responseTime: 10, message: 'Connection failed' },
-          eventQueue: { status: 'healthy', responseTime: 15 }
+          eventQueue: { status: 'healthy', responseTime: 15 },
         },
         uptime: 12345,
-        version: '1.0.0'
+        version: '1.0.0',
       };
 
       mockHealthChecker.checkHealth.mockResolvedValue(healthStatus);
@@ -127,8 +127,8 @@ describe('MonitoringController', () => {
         expect.objectContaining({
           status: 'unhealthy',
           error: 'Health check failed',
-          message: 'Health check failed'
-        })
+          message: 'Health check failed',
+        }),
       );
       expect(contextLogger.error).toHaveBeenCalled();
     });
@@ -145,9 +145,9 @@ describe('MonitoringController', () => {
           uptime: expect.any(Number),
           memory: expect.objectContaining({
             heapUsed: expect.any(Number),
-            heapTotal: expect.any(Number)
-          })
-        })
+            heapTotal: expect.any(Number),
+          }),
+        }),
       );
     });
 
@@ -164,8 +164,8 @@ describe('MonitoringController', () => {
       expect(mockResponse.json).toHaveBeenCalledWith(
         expect.objectContaining({
           status: 'dead',
-          error: 'Process error'
-        })
+          error: 'Process error',
+        }),
       );
 
       process.uptime = originalUptime;
@@ -176,12 +176,12 @@ describe('MonitoringController', () => {
     it('should return ready status when dependencies are healthy', async () => {
       mockHealthChecker.checkDatabase.mockResolvedValue({
         status: 'healthy',
-        responseTime: 10
+        responseTime: 10,
       });
 
       mockHealthChecker.checkEventQueue.mockResolvedValue({
         status: 'healthy',
-        responseTime: 15
+        responseTime: 15,
       });
 
       await controller.healthCheckReadiness(mockRequest as Request, mockResponse as Response);
@@ -192,9 +192,9 @@ describe('MonitoringController', () => {
           status: 'ready',
           checks: {
             database: { status: 'healthy', responseTime: 10 },
-            eventQueue: { status: 'healthy', responseTime: 15 }
-          }
-        })
+            eventQueue: { status: 'healthy', responseTime: 15 },
+          },
+        }),
       );
     });
 
@@ -202,12 +202,12 @@ describe('MonitoringController', () => {
       mockHealthChecker.checkDatabase.mockResolvedValue({
         status: 'unhealthy',
         responseTime: 10,
-        message: 'Connection failed'
+        message: 'Connection failed',
       });
 
       mockHealthChecker.checkEventQueue.mockResolvedValue({
         status: 'healthy',
-        responseTime: 15
+        responseTime: 15,
       });
 
       await controller.healthCheckReadiness(mockRequest as Request, mockResponse as Response);
@@ -215,8 +215,8 @@ describe('MonitoringController', () => {
       expect(mockResponse.status).toHaveBeenCalledWith(503);
       expect(mockResponse.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          status: 'not_ready'
-        })
+          status: 'not_ready',
+        }),
       );
     });
 
@@ -229,8 +229,8 @@ describe('MonitoringController', () => {
       expect(mockResponse.json).toHaveBeenCalledWith(
         expect.objectContaining({
           status: 'not_ready',
-          error: 'Database check failed'
-        })
+          error: 'Database check failed',
+        }),
       );
     });
   });
@@ -243,20 +243,20 @@ describe('MonitoringController', () => {
           successful: 95,
           failed: 5,
           averageResponseTime: 150,
-          requestsPerSecond: 2.5
+          requestsPerSecond: 2.5,
         },
         events: {
           processed: 80,
           failed: 3,
           averageProcessingTime: 200,
-          queueDepth: 5
+          queueDepth: 5,
         },
         system: {
           uptime: 12345,
           memoryUsage: process.memoryUsage(),
-          cpuUsage: process.cpuUsage()
+          cpuUsage: process.cpuUsage(),
         },
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       };
 
       mockMetricsCollector.getMetrics.mockReturnValue(metrics);
@@ -279,8 +279,8 @@ describe('MonitoringController', () => {
       expect(mockResponse.json).toHaveBeenCalledWith(
         expect.objectContaining({
           error: 'Failed to retrieve metrics',
-          message: 'Metrics collection failed'
-        })
+          message: 'Metrics collection failed',
+        }),
       );
     });
   });
@@ -293,8 +293,8 @@ describe('MonitoringController', () => {
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(mockResponse.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          message: 'Metrics reset successfully'
-        })
+          message: 'Metrics reset successfully',
+        }),
       );
       expect(contextLogger.audit).toHaveBeenCalledWith('metrics_reset', { requestId: 'test-request-123' });
     });
@@ -310,8 +310,8 @@ describe('MonitoringController', () => {
       expect(mockResponse.json).toHaveBeenCalledWith(
         expect.objectContaining({
           error: 'Failed to reset metrics',
-          message: 'Reset failed'
-        })
+          message: 'Reset failed',
+        }),
       );
     });
   });

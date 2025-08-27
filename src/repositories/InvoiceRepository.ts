@@ -21,9 +21,9 @@ export class PostgresInvoiceRepository implements InvoiceRepository {
         FROM invoices
         WHERE id = $1
       `;
-      
+
       const result = await db.query(query, [id]);
-      
+
       if (result.rows.length === 0) {
         logger.debug('Invoice not found', { invoiceId: id });
         return null;
@@ -35,7 +35,7 @@ export class PostgresInvoiceRepository implements InvoiceRepository {
         amount_cents: row.amount_cents,
         status: row.status,
         created_at: new Date(row.created_at),
-        updated_at: new Date(row.updated_at)
+        updated_at: new Date(row.updated_at),
       };
 
       logger.debug('Invoice found', { invoiceId: id, status: invoice.status });
@@ -43,10 +43,10 @@ export class PostgresInvoiceRepository implements InvoiceRepository {
     } catch (error) {
       logger.error('Failed to find invoice by ID', {
         invoiceId: id,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw new DatabaseError(`Failed to find invoice: ${(error as Error).message}`, {
-        invoiceId: id
+        invoiceId: id,
       });
     }
   }
@@ -61,9 +61,9 @@ export class PostgresInvoiceRepository implements InvoiceRepository {
         SET status = $1, updated_at = NOW()
         WHERE id = $2
       `;
-      
+
       const result = await db.query(query, [status, id]);
-      
+
       if (result.rowCount === 0) {
         logger.warn('Attempted to update non-existent invoice', { invoiceId: id, status });
         throw new NotFoundError(`Invoice not found: ${id}`, { invoiceId: id });
@@ -74,15 +74,15 @@ export class PostgresInvoiceRepository implements InvoiceRepository {
       if (error instanceof NotFoundError) {
         throw error;
       }
-      
+
       logger.error('Failed to update invoice status', {
         invoiceId: id,
         status,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw new DatabaseError(`Failed to update invoice status: ${(error as Error).message}`, {
         invoiceId: id,
-        status
+        status,
       });
     }
   }
@@ -97,9 +97,9 @@ export class PostgresInvoiceRepository implements InvoiceRepository {
         SET status = $1, updated_at = NOW()
         WHERE id = $2
       `;
-      
+
       const result = await client.query(query, [status, id]);
-      
+
       if (result.rowCount === 0) {
         logger.warn('Attempted to update non-existent invoice in transaction', { invoiceId: id, status });
         throw new NotFoundError(`Invoice not found: ${id}`, { invoiceId: id });
@@ -110,15 +110,15 @@ export class PostgresInvoiceRepository implements InvoiceRepository {
       if (error instanceof NotFoundError) {
         throw error;
       }
-      
+
       logger.error('Failed to update invoice status in transaction', {
         invoiceId: id,
         status,
-        error: (error as Error).message
+        error: (error as Error).message,
       });
       throw new DatabaseError(`Failed to update invoice status: ${(error as Error).message}`, {
         invoiceId: id,
-        status
+        status,
       });
     }
   }

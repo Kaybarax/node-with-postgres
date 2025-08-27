@@ -11,14 +11,14 @@ jest.mock('../../utils/logger', () => ({
     info: jest.fn(),
     warn: jest.fn(),
     error: jest.fn(),
-    debug: jest.fn()
+    debug: jest.fn(),
   },
   contextLogger: {
     info: jest.fn(),
     warn: jest.fn(),
     error: jest.fn(),
-    debug: jest.fn()
-  }
+    debug: jest.fn(),
+  },
 }));
 
 describe('InvoiceService', () => {
@@ -31,17 +31,17 @@ describe('InvoiceService', () => {
     mockInvoiceRepository = {
       findById: jest.fn(),
       updateStatus: jest.fn(),
-      updateStatusInTransaction: jest.fn()
+      updateStatusInTransaction: jest.fn(),
     };
 
     // Create mock database client
     mockClient = {
       query: jest.fn(),
-      release: jest.fn()
+      release: jest.fn(),
     };
 
     // Mock the transaction method
-    (db.transaction as jest.Mock).mockImplementation(async (callback) => {
+    (db.transaction as jest.Mock).mockImplementation(async callback => {
       return await callback(mockClient);
     });
 
@@ -58,7 +58,7 @@ describe('InvoiceService', () => {
       amount_cents: 10000,
       status: 'sent',
       created_at: new Date(),
-      updated_at: new Date()
+      updated_at: new Date(),
     };
 
     it('should update invoice status when status is different', async () => {
@@ -75,7 +75,7 @@ describe('InvoiceService', () => {
       expect(mockInvoiceRepository.updateStatusInTransaction).toHaveBeenCalledWith(
         mockClient,
         'invoice-123',
-        'partially_paid'
+        'partially_paid',
       );
     });
 
@@ -97,8 +97,7 @@ describe('InvoiceService', () => {
       mockInvoiceRepository.findById.mockResolvedValue(null);
 
       // Execute and verify
-      await expect(invoiceService.updateInvoiceStatus('invoice-123', 'paid'))
-        .rejects.toThrow(NotFoundError);
+      await expect(invoiceService.updateInvoiceStatus('invoice-123', 'paid')).rejects.toThrow(NotFoundError);
 
       expect(mockInvoiceRepository.updateStatusInTransaction).not.toHaveBeenCalled();
     });
@@ -107,12 +106,11 @@ describe('InvoiceService', () => {
       // Setup mocks
       mockInvoiceRepository.findById.mockResolvedValue(mockInvoice);
       mockInvoiceRepository.updateStatusInTransaction.mockRejectedValue(
-        new DatabaseError('Database connection failed', {})
+        new DatabaseError('Database connection failed', {}),
       );
 
       // Execute and verify
-      await expect(invoiceService.updateInvoiceStatus('invoice-123', 'paid'))
-        .rejects.toThrow(DatabaseError);
+      await expect(invoiceService.updateInvoiceStatus('invoice-123', 'paid')).rejects.toThrow(DatabaseError);
     });
 
     it('should handle transaction errors', async () => {
@@ -120,8 +118,7 @@ describe('InvoiceService', () => {
       (db.transaction as jest.Mock).mockRejectedValue(new Error('Transaction failed'));
 
       // Execute and verify
-      await expect(invoiceService.updateInvoiceStatus('invoice-123', 'paid'))
-        .rejects.toThrow('Transaction failed');
+      await expect(invoiceService.updateInvoiceStatus('invoice-123', 'paid')).rejects.toThrow('Transaction failed');
     });
   });
 
@@ -131,7 +128,7 @@ describe('InvoiceService', () => {
       amount_cents: 10000,
       status: 'sent',
       created_at: new Date(),
-      updated_at: new Date()
+      updated_at: new Date(),
     };
 
     it('should return invoice when found', async () => {
@@ -151,8 +148,7 @@ describe('InvoiceService', () => {
       mockInvoiceRepository.findById.mockResolvedValue(null);
 
       // Execute and verify
-      await expect(invoiceService.getInvoice('invoice-123'))
-        .rejects.toThrow(NotFoundError);
+      await expect(invoiceService.getInvoice('invoice-123')).rejects.toThrow(NotFoundError);
     });
 
     it('should handle repository errors', async () => {
@@ -160,8 +156,7 @@ describe('InvoiceService', () => {
       mockInvoiceRepository.findById.mockRejectedValue(new Error('Database error'));
 
       // Execute and verify
-      await expect(invoiceService.getInvoice('invoice-123'))
-        .rejects.toThrow(DatabaseError);
+      await expect(invoiceService.getInvoice('invoice-123')).rejects.toThrow(DatabaseError);
     });
 
     it('should re-throw NotFoundError from repository', async () => {
@@ -170,8 +165,7 @@ describe('InvoiceService', () => {
       mockInvoiceRepository.findById.mockRejectedValue(notFoundError);
 
       // Execute and verify
-      await expect(invoiceService.getInvoice('invoice-123'))
-        .rejects.toThrow(NotFoundError);
+      await expect(invoiceService.getInvoice('invoice-123')).rejects.toThrow(NotFoundError);
     });
   });
 
@@ -184,23 +178,17 @@ describe('InvoiceService', () => {
       await invoiceService.updateInvoiceStatusInTransaction(mockClient, 'invoice-123', 'paid');
 
       // Verify
-      expect(mockInvoiceRepository.updateStatusInTransaction).toHaveBeenCalledWith(
-        mockClient,
-        'invoice-123',
-        'paid'
-      );
+      expect(mockInvoiceRepository.updateStatusInTransaction).toHaveBeenCalledWith(mockClient, 'invoice-123', 'paid');
     });
 
     it('should handle repository errors in transaction', async () => {
       // Setup mocks
-      mockInvoiceRepository.updateStatusInTransaction.mockRejectedValue(
-        new DatabaseError('Update failed', {})
-      );
+      mockInvoiceRepository.updateStatusInTransaction.mockRejectedValue(new DatabaseError('Update failed', {}));
 
       // Execute and verify
-      await expect(
-        invoiceService.updateInvoiceStatusInTransaction(mockClient, 'invoice-123', 'paid')
-      ).rejects.toThrow(DatabaseError);
+      await expect(invoiceService.updateInvoiceStatusInTransaction(mockClient, 'invoice-123', 'paid')).rejects.toThrow(
+        DatabaseError,
+      );
     });
   });
 });

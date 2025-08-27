@@ -8,9 +8,9 @@ jest.mock('winston', () => {
     debug: jest.fn(),
     info: jest.fn(),
     warn: jest.fn(),
-    error: jest.fn()
+    error: jest.fn(),
   };
-  
+
   return {
     createLogger: jest.fn(() => mockWinston),
     format: {
@@ -19,22 +19,16 @@ jest.mock('winston', () => {
       errors: jest.fn(() => 'errors-format'),
       printf: jest.fn(() => 'printf-format'),
       colorize: jest.fn(() => 'colorize-format'),
-      json: jest.fn(() => 'json-format')
+      json: jest.fn(() => 'json-format'),
     },
     transports: {
       Console: jest.fn(),
-      File: jest.fn()
-    }
+      File: jest.fn(),
+    },
   };
 });
 
-import { 
-  contextLogger, 
-  contextStorage, 
-  withRequestContext, 
-  timeOperation,
-  LogContext 
-} from '../logger';
+import { contextLogger, contextStorage, withRequestContext, timeOperation, LogContext } from '../logger';
 
 describe('Enhanced Logger', () => {
   let mockWinston: any;
@@ -50,7 +44,7 @@ describe('Enhanced Logger', () => {
     it('should log debug messages with context', () => {
       const context: LogContext = {
         requestId: 'test-request-123',
-        operation: 'test-operation'
+        operation: 'test-operation',
       };
 
       contextLogger.debug('Test debug message', context);
@@ -61,7 +55,7 @@ describe('Enhanced Logger', () => {
     it('should log info messages with context', () => {
       const context: LogContext = {
         requestId: 'test-request-123',
-        eventId: 'event-456'
+        eventId: 'event-456',
       };
 
       contextLogger.info('Test info message', context);
@@ -72,7 +66,7 @@ describe('Enhanced Logger', () => {
     it('should log warning messages with context', () => {
       const context: LogContext = {
         requestId: 'test-request-123',
-        userId: 'user-789'
+        userId: 'user-789',
       };
 
       contextLogger.warn('Test warning message', context);
@@ -84,7 +78,7 @@ describe('Enhanced Logger', () => {
       const context: LogContext = {
         requestId: 'test-request-123',
         error: 'Test error',
-        stack: 'Error stack trace'
+        stack: 'Error stack trace',
       };
 
       contextLogger.error('Test error message', context);
@@ -95,7 +89,7 @@ describe('Enhanced Logger', () => {
     it('should log business events with proper formatting', () => {
       const context: LogContext = {
         requestId: 'test-request-123',
-        invoiceId: 'invoice-456'
+        invoiceId: 'invoice-456',
       };
 
       contextLogger.businessEvent('payment_processed', context);
@@ -103,13 +97,13 @@ describe('Enhanced Logger', () => {
       expect(mockWinston.info).toHaveBeenCalledWith('BUSINESS_EVENT: payment_processed', {
         ...context,
         eventType: 'business',
-        businessEvent: 'payment_processed'
+        businessEvent: 'payment_processed',
       });
     });
 
     it('should log performance events with duration', () => {
       const context: LogContext = {
-        requestId: 'test-request-123'
+        requestId: 'test-request-123',
       };
 
       contextLogger.performance('database_query', 150, context);
@@ -119,14 +113,14 @@ describe('Enhanced Logger', () => {
         eventType: 'performance',
         operation: 'database_query',
         duration: 150,
-        durationMs: 150
+        durationMs: 150,
       });
     });
 
     it('should log security events with proper formatting', () => {
       const context: LogContext = {
         requestId: 'test-request-123',
-        ip: '192.168.1.1'
+        ip: '192.168.1.1',
       };
 
       contextLogger.security('invalid_token', context);
@@ -134,14 +128,14 @@ describe('Enhanced Logger', () => {
       expect(mockWinston.warn).toHaveBeenCalledWith('SECURITY_EVENT: invalid_token', {
         ...context,
         eventType: 'security',
-        securityEvent: 'invalid_token'
+        securityEvent: 'invalid_token',
       });
     });
 
     it('should log audit events with proper formatting', () => {
       const context: LogContext = {
         requestId: 'test-request-123',
-        userId: 'user-789'
+        userId: 'user-789',
       };
 
       contextLogger.audit('invoice_status_changed', context);
@@ -149,7 +143,7 @@ describe('Enhanced Logger', () => {
       expect(mockWinston.info).toHaveBeenCalledWith('AUDIT: invoice_status_changed', {
         ...context,
         eventType: 'audit',
-        auditAction: 'invoice_status_changed'
+        auditAction: 'invoice_status_changed',
       });
     });
   });
@@ -166,7 +160,7 @@ describe('Enhanced Logger', () => {
 
       expect(capturedContext).toEqual({
         requestId,
-        userId
+        userId,
       });
     });
 
@@ -180,7 +174,7 @@ describe('Enhanced Logger', () => {
 
       expect(capturedContext).toEqual({
         requestId,
-        userId: undefined
+        userId: undefined,
       });
     });
 
@@ -225,7 +219,7 @@ describe('Enhanced Logger', () => {
         eventType: 'performance',
         operation: 'test_operation',
         duration: 100,
-        durationMs: 100
+        durationMs: 100,
       });
     });
 
@@ -250,7 +244,7 @@ describe('Enhanced Logger', () => {
         ...context,
         duration: 50,
         error: 'Operation failed',
-        stack: error.stack
+        stack: error.stack,
       });
     });
 
@@ -274,7 +268,7 @@ describe('Enhanced Logger', () => {
         eventType: 'performance',
         operation: 'test_operation',
         duration: 75,
-        durationMs: 75
+        durationMs: 75,
       });
     });
   });
@@ -313,7 +307,7 @@ describe('Enhanced Logger', () => {
 
       expect(capturedContext).toEqual({
         requestId,
-        userId: undefined
+        userId: undefined,
       });
     });
   });
@@ -327,7 +321,7 @@ describe('Enhanced Logger', () => {
         invoiceId: 'test-invoice',
         operation: 'test-operation',
         duration: 100,
-        customField: 'custom-value'
+        customField: 'custom-value',
       };
 
       contextLogger.info('Test message', context);
@@ -337,7 +331,7 @@ describe('Enhanced Logger', () => {
 
     it('should work with minimal context', () => {
       const context: LogContext = {
-        requestId: 'minimal-test'
+        requestId: 'minimal-test',
       };
 
       contextLogger.info('Minimal test', context);

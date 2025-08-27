@@ -77,17 +77,20 @@ EVENT_BATCH_SIZE=10
 ### Option 1: Native Development
 
 1. **Install dependencies:**
+
    ```bash
    npm install
    ```
 
 2. **Set up environment:**
+
    ```bash
    cp .env.example .env
    # Edit .env with your local configuration
    ```
 
 3. **Start PostgreSQL:**
+
    ```bash
    # Using Docker
    docker run -d \
@@ -100,6 +103,7 @@ EVENT_BATCH_SIZE=10
    ```
 
 4. **Run database migrations:**
+
    ```bash
    npm run migrate
    ```
@@ -112,6 +116,7 @@ EVENT_BATCH_SIZE=10
 ### Option 2: Docker Development
 
 1. **Start development environment:**
+
    ```bash
    npm run docker:dev
    ```
@@ -132,24 +137,27 @@ EVENT_BATCH_SIZE=10
 ### Production Docker Deployment
 
 1. **Using Docker Compose (Recommended):**
+
    ```bash
    # Start all services
    npm run docker:prod
-   
+
    # Or manually
    docker-compose up -d
    ```
 
 2. **Using deployment script:**
+
    ```bash
    ./scripts/deploy.sh production
    ```
 
 3. **Manual Docker deployment:**
+
    ```bash
    # Build image
    docker build -t payment-webhook-system .
-   
+
    # Run container
    docker run -d \
      --name payment-webhook-app \
@@ -198,18 +206,21 @@ npm run docker:build
 ### Deployment Steps
 
 1. **Clone repository:**
+
    ```bash
    git clone <repository-url>
    cd payment-webhook-system
    ```
 
 2. **Configure environment:**
+
    ```bash
    cp .env.production .env
    # Edit .env with production values
    ```
 
 3. **Deploy using script:**
+
    ```bash
    ./scripts/deploy.sh production
    ```
@@ -219,7 +230,7 @@ npm run docker:build
    server {
        listen 80;
        server_name your-domain.com;
-       
+
        location / {
            proxy_pass http://localhost:3000;
            proxy_set_header Host $host;
@@ -227,7 +238,7 @@ npm run docker:build
            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
            proxy_set_header X-Forwarded-Proto $scheme;
        }
-       
+
        location /health {
            proxy_pass http://localhost:3000/health;
            access_log off;
@@ -238,6 +249,7 @@ npm run docker:build
 ### Environment-Specific Configurations
 
 #### Production
+
 - `NODE_ENV=production`
 - SSL enabled for database
 - JSON logging
@@ -245,12 +257,14 @@ npm run docker:build
 - Webhook secrets from secure storage
 
 #### Staging
+
 - `NODE_ENV=staging`
 - Debug logging enabled
 - Separate database
 - Test webhook endpoints
 
 #### Development
+
 - `NODE_ENV=development`
 - Simple logging format
 - Hot reloading enabled
@@ -301,28 +315,31 @@ docker logs payment-webhook-app 2>&1 | grep '"level":"error"'
 ### Common Issues
 
 1. **Database Connection Failed:**
+
    ```bash
    # Check database connectivity
    docker exec -it postgres-container psql -U postgres -d payment_webhook_system -c "SELECT 1;"
-   
+
    # Check environment variables
    docker exec payment-webhook-app env | grep DB_
    ```
 
 2. **Application Won't Start:**
+
    ```bash
    # Check application logs
    docker logs payment-webhook-app
-   
+
    # Check configuration
    docker exec payment-webhook-app node -e "console.log(require('./dist/config').config)"
    ```
 
 3. **Health Check Failing:**
+
    ```bash
    # Test health endpoint manually
    curl http://localhost:3000/health
-   
+
    # Check database health
    curl http://localhost:3000/health/ready
    ```
@@ -344,6 +361,7 @@ docker logs payment-webhook-app 2>&1 | grep '"level":"error"'
 ### Backup and Recovery
 
 1. **Database Backup:**
+
    ```bash
    docker exec postgres-container pg_dump -U postgres payment_webhook_system > backup.sql
    ```
@@ -373,6 +391,7 @@ docker logs payment-webhook-app 2>&1 | grep '"level":"error"'
 ## Support
 
 For issues and questions:
+
 1. Check application logs
 2. Verify configuration
 3. Test health endpoints

@@ -16,7 +16,7 @@ describe('Database Migrator', () => {
 
   it('should get migration status correctly', async () => {
     const status = await migrator.getStatus();
-    
+
     expect(status).toBeDefined();
     expect(Array.isArray(status.executed)).toBe(true);
     expect(Array.isArray(status.pending)).toBe(true);
@@ -33,9 +33,9 @@ describe('Database Migrator', () => {
       AND table_type = 'BASE TABLE'
       ORDER BY table_name
     `);
-    
+
     const tableNames = tablesResult.rows.map((row: any) => row.table_name);
-    
+
     expect(tableNames).toContain('invoices');
     expect(tableNames).toContain('payment_events');
     expect(tableNames).toContain('event_queue');
@@ -49,7 +49,7 @@ describe('Database Migrator', () => {
       FROM information_schema.table_constraints 
       WHERE table_name = 'invoices'
     `);
-    
+
     const constraintTypes = invoicesConstraints.rows.map((row: any) => row.constraint_type);
     expect(constraintTypes).toContain('PRIMARY KEY');
     expect(constraintTypes).toContain('CHECK');
@@ -60,7 +60,7 @@ describe('Database Migrator', () => {
       FROM information_schema.table_constraints 
       WHERE table_name = 'payment_events'
     `);
-    
+
     const paymentConstraintTypes = paymentEventsConstraints.rows.map((row: any) => row.constraint_type);
     expect(paymentConstraintTypes).toContain('FOREIGN KEY');
     expect(paymentConstraintTypes).toContain('UNIQUE');

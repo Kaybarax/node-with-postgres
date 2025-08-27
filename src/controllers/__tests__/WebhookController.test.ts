@@ -15,18 +15,18 @@ const mockEventQueueService: jest.Mocked<EventQueueService> = {
   dequeue: jest.fn(),
   markCompleted: jest.fn(),
   markFailed: jest.fn(),
-  processWithRetry: jest.fn()
+  processWithRetry: jest.fn(),
 };
 
 const mockInvoiceService: jest.Mocked<InvoiceService> = {
   getInvoice: jest.fn(),
-  updateInvoiceStatus: jest.fn()
+  updateInvoiceStatus: jest.fn(),
 };
 
 // Mock Express objects
 const mockRequest = (body: any, headers: any = {}): Partial<Request> => ({
   body,
-  headers
+  headers,
 });
 
 const mockResponse = (): Partial<Response> => {
@@ -41,14 +41,14 @@ jest.mock('../../utils/logger', () => ({
   logger: {
     info: jest.fn(),
     warn: jest.fn(),
-    error: jest.fn()
+    error: jest.fn(),
   },
   contextLogger: {
     info: jest.fn(),
     warn: jest.fn(),
     error: jest.fn(),
-    businessEvent: jest.fn()
-  }
+    businessEvent: jest.fn(),
+  },
 }));
 
 describe('WebhookController', () => {
@@ -63,7 +63,7 @@ describe('WebhookController', () => {
     event_id: 'evt_123',
     type: 'payment_received' as const,
     invoice_id: '550e8400-e29b-41d4-a716-446655440000',
-    amount_cents: 1000
+    amount_cents: 1000,
   };
 
   const mockInvoice: Invoice = {
@@ -71,7 +71,7 @@ describe('WebhookController', () => {
     amount_cents: 5000,
     status: 'sent',
     created_at: new Date(),
-    updated_at: new Date()
+    updated_at: new Date(),
   };
 
   describe('handlePaymentWebhook', () => {
@@ -91,7 +91,7 @@ describe('WebhookController', () => {
         success: true,
         message: 'Payment event queued for processing',
         event_id: validWebhookData.event_id,
-        queued_event_id: 'queue_event_123'
+        queued_event_id: 'queue_event_123',
       });
     });
 
@@ -109,10 +109,10 @@ describe('WebhookController', () => {
       expect(res.json).toHaveBeenCalledWith({
         error: {
           code: 'INVOICE_NOT_FOUND',
-          message: 'Invoice not found'
+          message: 'Invoice not found',
         },
         timestamp: expect.any(String),
-        request_id: 'req_123'
+        request_id: 'req_123',
       });
     });
 
@@ -128,10 +128,10 @@ describe('WebhookController', () => {
       expect(res.json).toHaveBeenCalledWith({
         error: {
           code: 'INVOICE_NOT_FOUND',
-          message: 'Invoice not found'
+          message: 'Invoice not found',
         },
         timestamp: expect.any(String),
-        request_id: 'req_123'
+        request_id: 'req_123',
       });
     });
 
@@ -147,10 +147,10 @@ describe('WebhookController', () => {
       expect(res.json).toHaveBeenCalledWith({
         error: {
           code: 'DATABASE_ERROR',
-          message: 'A database error occurred while processing the request'
+          message: 'A database error occurred while processing the request',
         },
         timestamp: expect.any(String),
-        request_id: 'req_123'
+        request_id: 'req_123',
       });
     });
 
@@ -167,10 +167,10 @@ describe('WebhookController', () => {
       expect(res.json).toHaveBeenCalledWith({
         error: {
           code: 'DATABASE_ERROR',
-          message: 'A database error occurred while processing the request'
+          message: 'A database error occurred while processing the request',
         },
         timestamp: expect.any(String),
-        request_id: 'req_123'
+        request_id: 'req_123',
       });
     });
 
@@ -186,10 +186,10 @@ describe('WebhookController', () => {
       expect(res.json).toHaveBeenCalledWith({
         error: {
           code: 'INTERNAL_ERROR',
-          message: 'An unexpected error occurred while processing the webhook'
+          message: 'An unexpected error occurred while processing the webhook',
         },
         timestamp: expect.any(String),
-        request_id: 'req_123'
+        request_id: 'req_123',
       });
     });
 
@@ -203,15 +203,15 @@ describe('WebhookController', () => {
 
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
-          request_id: 'unknown'
-        })
+          request_id: 'unknown',
+        }),
       );
     });
 
     it('should process payment_refunded events', async () => {
       const refundWebhookData = {
         ...validWebhookData,
-        type: 'payment_refunded' as const
+        type: 'payment_refunded' as const,
       };
       const req = mockRequest(refundWebhookData, { 'x-request-id': 'req_123' });
       const res = mockResponse();
@@ -228,7 +228,7 @@ describe('WebhookController', () => {
     it('should handle different invoice statuses', async () => {
       const paidInvoice: Invoice = {
         ...mockInvoice,
-        status: 'paid'
+        status: 'paid',
       };
       const req = mockRequest(validWebhookData, { 'x-request-id': 'req_123' });
       const res = mockResponse();
@@ -245,7 +245,7 @@ describe('WebhookController', () => {
     it('should handle large amount values', async () => {
       const largeAmountWebhook = {
         ...validWebhookData,
-        amount_cents: 999999999
+        amount_cents: 999999999,
       };
       const req = mockRequest(largeAmountWebhook, { 'x-request-id': 'req_123' });
       const res = mockResponse();

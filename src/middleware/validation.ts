@@ -22,10 +22,10 @@ export function validateRequest<T>(schema: ZodSchema<T>) {
     try {
       // Validate request body against schema
       const validatedData = schema.parse(req.body);
-      
+
       // Attach validated data to request object
       req.body = validatedData;
-      
+
       next();
     } catch (error) {
       if (error instanceof ZodError) {
@@ -33,17 +33,17 @@ export function validateRequest<T>(schema: ZodSchema<T>) {
         const validationErrors = error.issues.map((err: any) => ({
           field: err.path.join('.'),
           message: err.message,
-          code: err.code
+          code: err.code,
         }));
 
         res.status(400).json({
           error: {
             code: 'VALIDATION_ERROR',
             message: 'Request validation failed',
-            details: validationErrors
+            details: validationErrors,
           },
           timestamp: new Date().toISOString(),
-          request_id: deriveRequestId(req)
+          request_id: deriveRequestId(req),
         });
         return;
       }
@@ -52,10 +52,10 @@ export function validateRequest<T>(schema: ZodSchema<T>) {
       res.status(500).json({
         error: {
           code: 'INTERNAL_ERROR',
-          message: 'An unexpected error occurred during validation'
+          message: 'An unexpected error occurred during validation',
         },
         timestamp: new Date().toISOString(),
-        request_id: deriveRequestId(req)
+        request_id: deriveRequestId(req),
       });
     }
   };
@@ -76,10 +76,10 @@ export function validateJSON(req: Request, res: Response, next: NextFunction): v
     res.status(400).json({
       error: {
         code: 'INVALID_CONTENT_TYPE',
-        message: 'Content-Type must be application/json'
+        message: 'Content-Type must be application/json',
       },
       timestamp: new Date().toISOString(),
-      request_id: deriveRequestId(req)
+      request_id: deriveRequestId(req),
     });
     return;
   }
@@ -89,10 +89,10 @@ export function validateJSON(req: Request, res: Response, next: NextFunction): v
     res.status(400).json({
       error: {
         code: 'INVALID_JSON',
-        message: 'Request body must be valid JSON'
+        message: 'Request body must be valid JSON',
       },
       timestamp: new Date().toISOString(),
-      request_id: deriveRequestId(req)
+      request_id: deriveRequestId(req),
     });
     return;
   }
@@ -102,13 +102,13 @@ export function validateJSON(req: Request, res: Response, next: NextFunction): v
     res.status(400).json({
       error: {
         code: 'INVALID_JSON',
-        message: 'Request body must be valid JSON'
+        message: 'Request body must be valid JSON',
       },
       timestamp: new Date().toISOString(),
-      request_id: deriveRequestId(req)
+      request_id: deriveRequestId(req),
     });
     return;
   }
-  
+
   next();
 }
