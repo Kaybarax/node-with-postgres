@@ -42,6 +42,12 @@ jest.mock('../../utils/logger', () => ({
     info: jest.fn(),
     warn: jest.fn(),
     error: jest.fn()
+  },
+  contextLogger: {
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+    businessEvent: jest.fn()
   }
 }));
 

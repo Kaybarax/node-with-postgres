@@ -16,10 +16,15 @@ export interface MonitoringController {
 }
 
 export class DefaultMonitoringController implements MonitoringController {
-  constructor(
-    private healthChecker: HealthChecker = new DefaultHealthChecker(),
-    private metricsCollector: MetricsCollector = metricsCollector
-  ) {}
+  private healthChecker: HealthChecker;
+  private metricsCollector: MetricsCollector;
+
+  constructor(healthChecker?: HealthChecker, metrics?: MetricsCollector) {
+    // Avoid accessing imported singletons in parameter default values to prevent
+    // temporal dead zone issues in certain module load orders.
+    this.healthChecker = healthChecker || new DefaultHealthChecker();
+    this.metricsCollector = metrics || metricsCollector;
+  }
 
   /**
    * Comprehensive health check endpoint
