@@ -17,11 +17,15 @@
     "db:setup": "ts-node -e \"import('./src/database/init').then(m => m.initializeDatabase())\"",
     "db:test-setup": "ts-node -e \"import('./src/database/test-setup').then(m => m.setupTestDatabase())\"",
     "docker:build": "docker build -t payment-webhook-system .",
-    "docker:run": "docker run -p 3000:3000 payment-webhook-system",
+    "docker:run": "docker run --rm --name payment-webhook-app -e NODE_ENV=production -e PORT=3000 -e DB_HOST=host.docker.internal -e DB_PORT=5432 -e DB_NAME=payment_webhook_system -e DB_USER=postgres -e DB_PASSWORD=postgres -e DB_SSL=false -e LOG_LEVEL=info -p 3000:3000 payment-webhook-system",
     "docker:dev": "docker-compose -f docker-compose.dev.yml up --build",
     "docker:prod": "docker-compose up --build",
     "docker:test": "docker-compose -f docker-compose.dev.yml run --rm app-dev npm test",
-    "docker:clean": "docker-compose down -v && docker system prune -f"
+    "docker:clean": "docker-compose down -v && docker system prune -f",
+    "docker:up": "docker-compose up -d --build",
+    "wait:ready": "bash scripts/wait-for-ready.sh http://localhost:3000/health/ready 120",
+    "smoke": "bash scripts/smoke.sh",
+    "docker:smoke": "npm run docker:up && npm run wait:ready && npm run smoke"
   },
   "keywords": [
     "webhook",

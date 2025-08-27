@@ -44,6 +44,15 @@ src/
    npm run docker:prod
    ```
 
+3. **Full stack + automatic readiness + smoke checks (tester friendly):**
+   ```bash
+   npm run docker:smoke
+   ```
+   This will:
+   - Build images & start the stack detached
+   - Wait until `/health/ready` returns ready (timeout 120s)
+   - Run a smoke script hitting liveness, readiness, metrics, and posting a sample webhook
+
 ### Local Development
 
 1. **Install dependencies:**
@@ -125,6 +134,22 @@ The application uses environment variables for configuration. See `.env.example`
 - `npm run docker:prod` - Start production environment
 - `npm run docker:test` - Run tests in Docker
 - `npm run docker:clean` - Clean up Docker resources
+- `npm run docker:up` - Compose up (detached) with build
+- `npm run wait:ready` - Wait for readiness endpoint (parametrized)
+- `npm run smoke` - Run local smoke checks (assumes service already running)
+- `npm run docker:smoke` - One command build + up + readiness wait + smoke
+
+### Verification / Smoke Testing
+
+After starting the stack you can manually verify:
+
+```bash
+curl -s http://localhost:3000/health/live
+curl -s http://localhost:3000/health/ready
+curl -s http://localhost:3000/metrics | jq '.'
+```
+
+Or just rely on `npm run docker:smoke` which automates these plus a sample webhook POST.
 
 ## Deployment
 

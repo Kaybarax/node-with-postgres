@@ -183,6 +183,18 @@ npm run docker:clean
 
 # Build Docker image only
 npm run docker:build
+
+# Bring up stack detached (build + start)
+npm run docker:up
+
+# Wait for readiness endpoint (used internally by docker:smoke)
+npm run wait:ready
+
+# Run smoke checks against a running stack
+npm run smoke
+
+# Full end-to-end (build, up, wait, smoke) – ideal for CI or reviewers
+npm run docker:smoke
 ```
 
 ## Production Deployment
@@ -226,6 +238,7 @@ npm run docker:build
    ```
 
 4. **Set up reverse proxy (Nginx example):**
+
    ```nginx
    server {
        listen 80;
@@ -285,7 +298,13 @@ npm run docker:build
 
 ### Docker Health Checks
 
-The Docker containers include built-in health checks:
+The Docker containers include built-in health checks. For a quick end‑to‑end validation use:
+
+```bash
+npm run docker:smoke
+```
+
+This command waits for readiness then exercises key endpoints. Under the hood it calls the script `scripts/wait-for-ready.sh` (polls `/health/ready`) and `scripts/smoke.sh` (hits liveness, readiness, metrics, and posts a sample webhook event).
 
 ```bash
 # Check container health
