@@ -6,7 +6,20 @@ import { db } from '../../database/connection';
 
 // Mock the database connection
 jest.mock('../../database/connection');
-jest.mock('../../utils/logger');
+jest.mock('../../utils/logger', () => ({
+  logger: {
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+    debug: jest.fn()
+  },
+  contextLogger: {
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+    debug: jest.fn()
+  }
+}));
 
 describe('InvoiceService', () => {
   let invoiceService: DefaultInvoiceService;
