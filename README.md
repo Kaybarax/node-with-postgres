@@ -33,21 +33,29 @@ src/
 
 ### Using Docker (Recommended)
 
-1. **Development environment:**
+1. **Development environment (auto-migrations & readiness healthcheck):**
 
    ```bash
    npm run docker:dev
    ```
 
+   On startup the container will:
+   - Run pending migrations (including pgcrypto extension enablement)
+   - Start the app after DB is ready
+   - Expose readiness at `/health/ready` used by the compose healthcheck
+
 2. **Production environment:**
+
    ```bash
    npm run docker:prod
    ```
 
 3. **Full stack + automatic readiness + smoke checks (tester friendly):**
+
    ```bash
    npm run docker:smoke
    ```
+
    This will:
    - Build images & start the stack detached
    - Wait until `/health/ready` returns ready (timeout 120s)
@@ -79,6 +87,7 @@ src/
    ```
 
 4. **Run migrations and start:**
+
    ```bash
    npm run migrate
    npm run dev
@@ -139,6 +148,26 @@ The application uses environment variables for configuration. See `.env.example`
 - `npm run smoke` - Run local smoke checks (assumes service already running)
 - `npm run docker:smoke` - One command build + up + readiness wait + smoke
 
+### Makefile (Convenience)
+
+If you prefer GNU Make shortcuts:
+
+```bash
+make dev        # start dev compose (auto-migrate + readiness)
+make migrate    # run migrations in dev container
+make smoke      # docker smoke test
+make clean      # remove containers & volumes
+make rebuild    # clean then start dev
+make prod       # run production compose
+```
+
+Or via npm pass-through aliases (works inside some IDE task runners that only expose npm scripts):
+
+```bash
+npm run make:dev
+npm run make:smoke
+```
+
 ### Verification / Smoke Testing
 
 After starting the stack you can manually verify:
@@ -150,6 +179,20 @@ curl -s http://localhost:3000/metrics | jq '.'
 ```
 
 Or just rely on `npm run docker:smoke` which automates these plus a sample webhook POST.
+
+### Orphan Containers / Port Conflicts
+
+If you previously ran `npm run docker:run` (standalone container) you may see a warning about orphan containers or encounter a 3000 port bind error. Clean up with:
+
+```bash
+docker stop payment-webhook-app 2>/dev/null || true
+docker rm payment-webhook-app 2>/dev/null || true
+docker-compose -f docker-compose.dev.yml up --build --remove-orphans
+```
+
+### Automatic UUID Generation
+
+Migrations include enabling `pgcrypto` (migration `000_enable_pgcrypto.sql`) so `gen_random_uuid()` works for UUID primary keys without manual extension setup.
 
 ## Deployment
 
@@ -164,6 +207,7 @@ For detailed deployment instructions, see [DEPLOYMENT.md](./DEPLOYMENT.md).
    ```
 
 2. **Using Docker Compose:**
+
    ```bash
    docker-compose up -d
    ```
@@ -181,6 +225,10 @@ The system follows a layered architecture with clear separation of concerns:
 ### Event Types & Queue Processing
 
 Incoming HTTP webhook requests are enqueued as a generic `payment_webhook` event type. The background worker uses `PaymentEventProcessor` to unwrap the payload and act on the concrete payment event designated by `payload.type` (`payment_received` or `payment_refunded`). This indirection lets the ingestion layer stay stable while adding new concrete payment event types in the future without changing the external webhook endpoint or queueing logic.
+
+### Deferred Worker Startup
+
+The event worker waits for the `schema_migrations` table to exist before starting. If not present at boot (e.g., first run while migrations execute) it retries for up to ~60 seconds, avoiding noisy missing-table errors.
 
 ## Dependencies
 

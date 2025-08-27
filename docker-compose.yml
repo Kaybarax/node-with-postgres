@@ -77,14 +77,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # Use start script to run migrations then start app
+    command: ['bash', 'scripts/start.sh', 'production']
     healthcheck:
-      test:
-        [
-          'CMD',
-          'node',
-          '-e',
-          "require('http').get('http://localhost:3000/health/live', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))",
-        ]
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/health/ready']
       interval: 30s
       timeout: 10s
       retries: 3

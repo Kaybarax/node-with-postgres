@@ -25,7 +25,11 @@
     "docker:up": "docker-compose up -d --build",
     "wait:ready": "bash scripts/wait-for-ready.sh http://localhost:3000/health/ready 120",
     "smoke": "bash scripts/smoke.sh",
-    "docker:smoke": "npm run docker:up && npm run wait:ready && npm run smoke"
+    "docker:smoke": "npm run docker:up && npm run wait:ready && npm run smoke",
+    "make:dev": "make dev",
+    "make:prod": "make prod",
+    "make:test": "make test",
+    "make:smoke": "make smoke"
   },
   "keywords": [
     "webhook",
