@@ -54,6 +54,7 @@ export class DefaultMetricsCollector implements MetricsCollector {
   private events: EventMetric[] = [];
   private startTime: number;
   private lastCpuUsage: NodeJS.CpuUsage;
+  private cleanupTimer: NodeJS.Timeout | undefined;
 
   // Configuration
   private readonly maxMetricsAge = 5 * 60 * 1000; // 5 minutes
@@ -63,10 +64,13 @@ export class DefaultMetricsCollector implements MetricsCollector {
     this.startTime = Date.now();
     this.lastCpuUsage = process.cpuUsage();
     
-    // Clean up old metrics periodically
-    setInterval(() => {
-      this.cleanupOldMetrics();
-    }, 60 * 1000); // Every minute
+    // Clean up old metrics periodically (disabled in test environment to avoid open handle warnings)
+    const isTestEnv = process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID !== undefined;
+    if (!isTestEnv) {
+      this.cleanupTimer = setInterval(() => {
+        this.cleanupOldMetrics();
+      }, 60 * 1000); // Every minute
+    }
   }
 
   /**
@@ -239,6 +243,16 @@ export class DefaultMetricsCollector implements MetricsCollector {
         remainingRequests: this.requests.length,
         remainingEvents: this.events.length
       });
+    }
+  }
+
+  /**
+   * Stop background timers (useful for tests to prevent open handle warnings)
+   */
+  public stop(): void {
+    if (this.cleanupTimer) {
+      clearInterval(this.cleanupTimer);
+      this.cleanupTimer = undefined;
     }
   }
 }

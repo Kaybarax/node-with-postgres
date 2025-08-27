@@ -61,7 +61,8 @@ describe('HealthChecker', () => {
       expect(result.checks.database?.status).toBe('healthy');
       expect(result.checks.eventQueue?.status).toBe('healthy');
       expect(result.checks.memory?.status).toBe('healthy');
-      expect(result.uptime).toBeGreaterThan(0);
+  // Uptime can be 0ms if the health check runs immediately after instantiation
+  expect(result.uptime).toBeGreaterThanOrEqual(0);
       expect(result.version).toBe('1.0.0');
     });
 

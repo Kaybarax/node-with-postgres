@@ -9,7 +9,9 @@ import { contextLogger } from '../../utils/logger';
 jest.mock('../../utils/logger', () => ({
   contextLogger: {
     debug: jest.fn(),
-    info: jest.fn()
+    info: jest.fn(),
+    error: jest.fn(),
+    warn: jest.fn()
   }
 }));
 
