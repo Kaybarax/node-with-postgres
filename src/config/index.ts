@@ -3,6 +3,14 @@
  */
 
 import { z } from 'zod';
+// Load environment variables from .env if present (development convenience)
+try {
+  // Dynamically require to avoid impacting environments where dotenv isn't needed
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require('dotenv').config();
+} catch {
+  // Silently ignore if dotenv is not installed or fails; variables may be provided another way
+}
 
 // Configuration schema validation
 const ConfigSchema = z.object({
