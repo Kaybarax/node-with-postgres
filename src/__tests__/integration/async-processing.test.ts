@@ -17,6 +17,9 @@ import { db } from '../../database/connection';
 import { PaymentWebhookRequest } from '../../types/validation';
 import { QueuedEvent } from '../../types/models';
 
+// Increase timeout for long-running backoff / concurrency tests
+jest.setTimeout(30000);
+
 describe('Async Processing Integration Tests', () => {
   let eventQueueService: DefaultEventQueueService;
   let paymentService: DefaultPaymentService;

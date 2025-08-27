@@ -6,6 +6,7 @@
 
 import request from 'supertest';
 import { createApp } from '../../app';
+import { config } from '../../config';
 import { setupTestDatabase, teardownTestDatabase, createTestFixtures } from '../../database/test-setup';
 import { db } from '../../database/connection';
 import { PaymentWebhookRequest } from '../../types/validation';
@@ -17,7 +18,7 @@ describe('Webhook Flow Integration Tests', () => {
 
   beforeAll(async () => {
     await setupTestDatabase();
-    app = createApp();
+  app = createApp(config);
   });
 
   afterAll(async () => {
